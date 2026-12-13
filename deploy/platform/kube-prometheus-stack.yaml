@@ -98,7 +98,9 @@ spec:
           group_by: [alertname, namespace]
           group_wait: 30s
           group_interval: 5m
-          repeat_interval: 4h
+          # 没恢复的告警多久再推一次：原来 4h，一条没处理的警告一天推 6 遍，2026-12-13 用户嫌烦改成 24h
+          # （每天提醒一次还没好；恢复时照常推「已恢复」）
+          repeat_interval: 24h
           routes:
             # Watchdog 是「监控系统本身活着」的心跳告警，一直处于触发状态，不需要通知
             - receiver: 'null'
@@ -132,6 +134,9 @@ spec:
             target_matchers:
               - 'alertname =~ "DependencyDown|SiteDown"'
               - 'name =~ "GitHub|GHCR 镜像仓库|Cloudflare|Telegram|阿里云百炼|liuxd.dev|cv.liuxd.dev|roadmap.liuxd.dev|ai-roadmap.liuxd.dev|it.liuxd.dev"'
+          # VPS 端口检测也是从这台服务器往外连的：国际出口拥堵时 VPSDown 一起响，其实 VPS 好好的（2026-12-13）
+          - source_matchers: ['alertname = "OutboundDegraded"']
+            target_matchers: ['alertname = "VPSDown"']
 
     grafana:
       # 管理员账号密码从 Secret 读取，Secret 由人在服务器上创建，不进仓库

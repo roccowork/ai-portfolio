@@ -383,19 +383,27 @@ def collect_alerts(alerts: list[dict] | None, probe: list[dict] | None, argo: li
         if h.get("alert"):
             handled[h["alert"]] = h
     for a in alerts or []:
-        if a.get("severity") in ("info", "none"):
+        # 2026-12-13 用户嫌告警太多：「等待中」（pending）的不列，它们还没持续到规则的 for 时长，多数一会儿就好了；
+        # 真的好了会出现在「最近 24 小时已消失」里（标「一闪而过」），持续下去会变成告警中再列出来
+        if a.get("severity") in ("info", "none") or a.get("state") != "firing":
             continue
         where = " / ".join(x for x in (a.get("namespace"), a.get("pod")) if x)
-        firing = a.get("state") == "firing"
         h = handled.get(a.get("name"))
+        # 标题用规则里写的中文说明（summary），英文规则名放到下面一行，一眼能看懂是什么事（2026-12-13）
+        summary, name = str(a.get("summary") or "")[:160], str(a.get("name") or "?")
         out.append({
-            "level": "bad" if firing and a.get("severity") == "critical" else "warn",
-            "source": "Prometheus" + ("" if firing else "（等待中）"),
-            "title": str(a.get("name") or "?"),
-            "detail": " · ".join(x for x in (where, str(a.get("summary") or "")[:160]) if x),
+            "level": "bad" if a.get("severity") == "critical" else "warn",
+            "source": "Prometheus",
+            "title": summary or name,
+            "detail": " · ".join(x for x in (name if summary else "", where) if x),
             "since": str(a.get("since") or ""),
             **({"heal": _heal_line(h)} if h else {}),
         })
+    # 拨测、Argo CD、备份：Prometheus 都有对应规则（SiteDown / DependencyDown / SiteCertExpiringSoon、ArgoApp*、BackupStale），
+    # 带 5～15 分钟的等待时间。这里直接看的结果没有等待，发布一次、网络抖一下就冒出来，还和 Prometheus 那条重复，
+    # 所以只在 Prometheus 连不上（alerts 是 None）时兜底列出来（2026-12-13）
+    if alerts is not None:
+        probe, argo, st = [], [], {}
     for p in probe or []:
         if p["group"] == "vps":
             continue  # VPS 端口连不上由 Prometheus 的 VPSDown 报，这里再报一遍就重复了

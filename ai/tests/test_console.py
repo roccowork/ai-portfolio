@@ -145,7 +145,8 @@ def test_alert_center_and_resources(tmp_path):
                           {"id": "x", "group": "nowhere", "name": "非法分组"}, {"id": "y", "group": "server", "name": "非法详情", "detail": "../x"}]}
     d = asyncio.run(make(tmp_path, asst).build())
     titles = [a["title"] for a in d["alerts"]]
-    assert "it.liuxd.dev 打不开" in titles and "umami 没同步或不健康" in titles and "backup-github 超过 26 小时没成功" in titles
+    # 2026-12-13：拨测、Argo CD、备份的问题由 Prometheus 规则报（带等待时间），这里直接看的结果不再重复列
+    assert not any(x in t for t in titles for x in ("打不开", "没同步或不健康", "超过 26 小时没成功"))
     assert "示例 VPS 掉线" in titles and "非法级别" not in titles
     assert not any("示例VPS" in t for t in titles)
     rec = d["recovered"]
@@ -160,6 +161,21 @@ def test_alert_center_and_resources(tmp_path):
     assert r["p-vps1"]["detail"] == "p:vps" and "p-x" not in r and "probe-示例VPS" not in r and "detail" not in r["p-y"]
     assert d["summary"]["alerts"] == len(d["alerts"]) and d["summary"]["cost_today"] == 0.12
     assert {n["id"]: n.get("detail") for n in d["nodes"]}["xiaoxiao"] == "leads"
+
+
+def test_collect_alerts_filters_noise():
+    now = datetime.now(timezone.utc)
+    probe = [{"group": "own", "name": "it.liuxd.dev", "ok": False}]
+    argo = [{"name": "umami", "sync": "OutOfSync", "health": "Healthy"}]
+    prom = [{"name": "NodeMemoryHigh", "state": "firing", "severity": "warning", "summary": "节点内存使用率过高"},
+            {"name": "SiteDown", "state": "pending", "severity": "critical", "summary": "网站打不开"},
+            {"name": "Watchdog", "state": "firing", "severity": "none"}]
+    out = console.collect_alerts(prom, probe, argo, {}, [], now)
+    # 只剩真正在告警的那条；标题是中文说明，规则名在下面一行；等待中的、拨测 / Argo 的重复项都不列
+    assert [(a["title"], a["detail"]) for a in out] == [("节点内存使用率过高", "NodeMemoryHigh")]
+    # Prometheus 连不上时，直接看到的拨测和 Argo CD 结果兜底列出来
+    titles = [a["title"] for a in console.collect_alerts(None, probe, argo, {}, [], now)]
+    assert titles == ["告警查不到", "it.liuxd.dev 打不开", "umami 没同步或不健康"]
 
 
 def test_private_pages(tmp_path):

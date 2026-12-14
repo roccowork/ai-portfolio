@@ -6,16 +6,17 @@ import { ANALYTICS, BRAND, NAV, PROFILE } from '../lib/site';
 interface Props {
   title: string;
   description: string;
-  /** 私人页面：不让搜索引擎收录，也不显示 AI 助手 */
+  /** 私人页面：不让搜索引擎收录，也不显示右下角助手 */
   noindex?: boolean;
 }
 const { title, description, noindex = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const year = new Date().getFullYear();
+const external = (href: string) => href.startsWith('http');
 ---
 
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -24,8 +25,8 @@ const year = new Date().getFullYear();
     {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="canonical" href={canonical} />
     <link rel="sitemap" href="/sitemap-index.xml" />
-    <!-- ?v= 改图标时加一，强制浏览器重新下载（浏览器会单独长期缓存图标） -->
-    <link rel="icon" href="/favicon.svg?v=4" type="image/svg+xml" />
+    <!-- ?v= 改图标时加一，强制浏览器重新下载 -->
+    <link rel="icon" href="/favicon.svg?v=5" type="image/svg+xml" />
     {ANALYTICS.websiteId && !noindex && (
       <script is:inline defer src={ANALYTICS.src} data-website-id={ANALYTICS.websiteId} />
     )}
@@ -34,7 +35,7 @@ const year = new Date().getFullYear();
     <header class="sticky top-0 z-40 border-b border-slate-200/70 bg-white/85 backdrop-blur">
       <nav class="mx-auto flex max-w-6xl items-center gap-6 px-5 py-3.5">
         <a href="/" class="flex items-center gap-2.5">
-          <img src="/favicon.svg?v=4" alt="" width="32" height="32" class="size-8" />
+          <img src="/favicon.svg?v=5" alt="" width="32" height="32" class="size-8" />
           <span class="leading-tight">
             <span class="block font-semibold text-slate-900">{BRAND.name}</span>
             <span class="block text-xs text-slate-500">{BRAND.tagline}</span>
@@ -42,7 +43,12 @@ const year = new Date().getFullYear();
         </a>
         <div class="ml-auto hidden items-center gap-7 md:flex">
           {NAV.map((n) => (
-            <a href={n.href} class="text-sm text-slate-600 transition hover:text-slate-900">
+            <a
+              href={n.href}
+              target={external(n.href) ? '_blank' : undefined}
+              rel={external(n.href) ? 'noopener' : undefined}
+              class="text-sm text-slate-600 transition hover:text-slate-900"
+            >
               {n.name}
             </a>
           ))}
@@ -52,7 +58,7 @@ const year = new Date().getFullYear();
           data-open-chat
           class="ml-auto rounded-full bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700 md:ml-0"
         >
-          问 AI 助手
+          Ask / Contact
         </button>
       </nav>
     </header>
@@ -69,22 +75,29 @@ const year = new Date().getFullYear();
           </p>
           <p class="mt-1">{PROFILE.headline}</p>
         </div>
-        <div class="flex gap-6">
+        <div class="flex flex-wrap gap-6">
           {NAV.map((n) => (
-            <a href={n.href} class="hover:text-slate-800">
+            <a
+              href={n.href}
+              target={external(n.href) ? '_blank' : undefined}
+              rel={external(n.href) ? 'noopener' : undefined}
+              class="hover:text-slate-800"
+            >
               {n.name}
             </a>
           ))}
         </div>
         <p class="w-full text-xs text-slate-400">
-          © {year} {BRAND.name}
+          © {year} {BRAND.name} · Built on Kubernetes (k3s) &amp; Argo CD ·{' '}
+          <a href="https://liuxd.dev" class="underline hover:text-slate-600">
+            liuxd.dev
+          </a>
         </p>
       </div>
     </footer>
 
     {!noindex && <ReceptionChat client:idle />}
     <script>
-      // 页面上所有带 data-open-chat 的按钮都打开 AI 助手；组件还没加载完时先记下来，加载完立即打开
       document.querySelectorAll('[data-open-chat]').forEach((btn) =>
         btn.addEventListener('click', () => {
           (window as { __chatPending?: boolean }).__chatPending = true;

@@ -7,12 +7,12 @@ const p = 'mt-3 leading-relaxed text-slate-600';
 ---
 
 <Base
-  title={`关于我 · ${BRAND.name}`}
-  description="10 年制造业 IT，自学 Python、数据分析和开发，现在做 AI 应用开发：Agent、RAG、Text-to-SQL，以及部署上线。"
+  title={`About · ${BRAND.name}`}
+  description="Cloud Infrastructure Engineer with 11 years in enterprise networking and Linux systems, focused on AWS, Terraform, Kubernetes GitOps, observability, and Web3 infrastructure."
 >
   <section class="bg-slate-950 py-20 text-white">
     <div class="mx-auto max-w-3xl px-5">
-      <p class="text-sm font-semibold tracking-widest text-amber-300">关于我</p>
+      <p class="text-xs font-semibold tracking-widest text-amber-300 uppercase">About</p>
       <h1 class="mt-4 text-3xl leading-snug font-bold tracking-tight sm:text-4xl">
         {PROFILE.headline}
       </h1>
@@ -21,61 +21,81 @@ const p = 'mt-3 leading-relaxed text-slate-600';
 
   <article class="mx-auto max-w-3xl space-y-12 px-5 py-20">
     <section>
-      <h2 class={h2}>经历</h2>
+      <h2 class={h2}>Background</h2>
       <p class={p}>
-        在一家制造企业的信息部工作了 10 年。前 7 年以桌面运维为主，熟悉企业里的电脑、网络和日常 IT
-        支持；后 3 年自学 Python、数据分析和开发。
+        I spent 11 years in the IT department of a 500-employee manufacturing enterprise, solely
+        responsible for network architecture (switches, routers, firewalls, VLANs, VPNs), a 3-host
+        VMware virtualization cluster, Linux/Windows servers, and ERP operations. Over the past
+        several years, I systematically expanded into Python automation, Docker, Kubernetes, GitOps,
+        and public cloud infrastructure.
       </p>
     </section>
 
     <section>
-      <h2 class={h2}>为什么做 AI 应用开发</h2>
+      <h2 class={h2}>Why Cloud Infrastructure</h2>
       <p class={p}>
-        AI 应用开发要的能力正好是我已经有的几样：用 Python 写 Agent、RAG
-        和后端接口；用数据分析的经验做 Text-to-SQL
-        和数据处理；用运维的经验把应用部署上线、配好监控和备份。10 年制造业 IT
-        让我知道企业系统和业务流程是什么样的，AI 应用最后要落在这些地方。
+        Cloud Infrastructure Engineering lets me compound a decade of real networking and systems
+        troubleshooting intuition directly onto modern cloud platforms: AWS VPC networking, IAM
+        least-privilege security, modular Terraform IaC, production Kubernetes operations, and
+        FinOps cost discipline. Python and AI serve as high-leverage automation tools rather than
+        detached business apps.
       </p>
     </section>
 
     <section>
-      <h2 class={h2}>我怎么做项目</h2>
+      <h2 class={h2}>Engineering Principles</h2>
       <ul class="mt-3 space-y-2 leading-relaxed text-slate-600">
         <li>
-          <b class="text-slate-900">安全边界写在程序里</b>：Agent 能调用哪些工具、SQL
-          能执行什么，由代码限制和校验，不靠提示词约束模型
+          <b class="text-slate-900">Everything in Git, Zero Manual Console Drift</b>:
+          Infrastructure, monitoring rules, TLS certificates, and rollbacks are declaratively
+          managed via GitOps and IaC.
         </li>
         <li>
-          <b class="text-slate-900">先写测试</b>：AI
-          后端的单元测试用假的模型服务，不需要密钥、不花钱，每次提交都跑
+          <b class="text-slate-900">Security Boundaries in Code</b>: Zero public exposure for
+          internal dashboards (SSH tunnels only), read-only RBAC for automated diagnostics, and
+          Human-in-the-Loop approvals for high-risk actions.
         </li>
         <li>
-          <b class="text-slate-900">上线后看得见</b>：每次模型调用的
-          token、费用和耗时都记账并出监控指标，每天有费用上限
-        </li>
-        <li>
-          <b class="text-slate-900">写清楚为什么</b>
-          ：架构文档记录每个技术选型的理由和放弃的方案，运维手册写清楚部署、回滚和排障步骤
+          <b class="text-slate-900">Blameless Postmortems &amp; Automated Prevention</b>: Every real
+          outage becomes a CI guardrail or Alertmanager rule—documented openly at{' '}
+          <a
+            href="https://cv.liuxd.dev/postmortems/"
+            target="_blank"
+            rel="noopener"
+            class="text-amber-700 underline hover:text-amber-800"
+          >
+            cv.liuxd.dev/postmortems/
+          </a>
+          .
         </li>
       </ul>
     </section>
 
     <section>
-      <h2 class={h2}>在找什么样的工作</h2>
+      <h2 class={h2}>Target Roles</h2>
       <p class={p}>
-        AI 应用开发工程师，偏 Agent、RAG 和工程落地；AI 平台运维、MLOps
-        方向也可以聊。代表作和在线演示见
-        <a href="/#projects" class="text-amber-700 underline hover:text-amber-800">
-          首页
+        Open to global remote roles as a <b>Cloud Infrastructure Engineer</b>,{' '}
+        <b>DevOps / Infrastructure Engineer</b>, or <b>Web3 Infrastructure Engineer</b>. View my{' '}
+        <a
+          href="https://cv.liuxd.dev/resume/resume-cloud-en.html"
+          target="_blank"
+          rel="noopener"
+          class="text-amber-700 underline hover:text-amber-800"
+        >
+          English Resume
+        </a>{' '}
+        or explore live tools on the{' '}
+        <a href="/" class="text-amber-700 underline hover:text-amber-800">
+          home page
         </a>
-        。
+        .
       </p>
       <button
         type="button"
         data-open-chat
         class="mt-6 rounded-full bg-slate-900 px-6 py-2.5 text-sm font-medium text-white transition hover:bg-slate-700"
       >
-        问 AI 助手 / 留言
+        Ask / Leave a Message
       </button>
     </section>
   </article>

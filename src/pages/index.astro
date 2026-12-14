@@ -11,7 +11,7 @@ import {
 } from '../lib/site';
 
 const wrap = 'mx-auto max-w-6xl px-5';
-const eyebrow = 'text-sm font-semibold tracking-widest text-amber-600';
+const eyebrow = 'text-xs font-semibold tracking-widest text-amber-600 uppercase';
 const h2 = 'mt-3 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl';
 const external = (href: string) => href.startsWith('http');
 const badge = (s: WorkStatus) =>
@@ -23,74 +23,84 @@ const badge = (s: WorkStatus) =>
 ---
 
 <Base
-  title={`${PROFILE.role}作品集 · ${BRAND.name}`}
-  description="AI 应用开发作品集：运维 Agent（自动排查与自愈）、RAG 知识库（带评测）、ChatBI（Text-to-SQL）、K8s + GitOps 平台。所有演示都调用真实的大模型，跑在自建的 K8s 集群上。"
+  title={`${BRAND.name} · ${PROFILE.role}`}
+  description="Cloud Infrastructure Engineer platform running 24/7 on Kubernetes & Argo CD: live Web3 RPC & AI API Observatory, AWS VPC Terraform Planner, GitOps architecture, and incident postmortems."
 >
-  <!-- 首屏 -->
+  <!-- Hero -->
   <section class="relative overflow-hidden bg-slate-950 text-white">
-    <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(251,191,36,0.18),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(56,189,248,0.12),transparent_50%)]"></div>
-    <div class={`${wrap} relative py-24 sm:py-32`}>
-      <p class="text-sm font-semibold tracking-widest text-amber-300">{PROFILE.role} · 作品集</p>
-      <h1 class="mt-5 max-w-4xl text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
+    <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(251,191,36,0.16),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(56,189,248,0.14),transparent_50%)]"></div>
+    <div class={`${wrap} relative py-20 sm:py-28`}>
+      <p class="text-xs font-semibold tracking-widest text-amber-300 uppercase">
+        {PROFILE.role} · {BRAND.sloganEn}
+      </p>
+      <h1 class="mt-4 max-w-4xl text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
         {PROFILE.headline}
       </h1>
-      <p class="mt-6 max-w-2xl text-lg leading-relaxed text-slate-300">{PROFILE.intro}</p>
-      <p class="mt-6 text-base text-amber-200/90">
-        {BRAND.slogan}
-        <span class="ml-2 text-sm text-slate-400 italic">{BRAND.sloganEn}</span>
+      <p class="mt-6 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
+        {PROFILE.intro}
       </p>
-      <div class="mt-10 flex flex-wrap gap-4">
+      <div class="mt-9 flex flex-wrap gap-3.5">
         <a
-          href="#projects"
-          class="rounded-full bg-amber-400 px-7 py-3 font-semibold text-slate-950 shadow-lg shadow-amber-400/20 transition hover:bg-amber-300"
+          href="/observatory/"
+          class="rounded-full bg-amber-400 px-6 py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-amber-400/20 transition hover:bg-amber-300"
         >
-          看代表作
+          Web3 &amp; AI Observatory
         </a>
         <a
-          href="/ops-agent/"
-          class="rounded-full px-7 py-3 font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/10"
+          href="/tools/vpc-planner/"
+          class="rounded-full bg-white/10 px-6 py-3 text-sm font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/20"
         >
-          值班大屏
+          AWS VPC Terraform Planner
         </a>
+        <a
+          href="https://cv.liuxd.dev/postmortems/"
+          target="_blank"
+          rel="noopener"
+          class="rounded-full px-6 py-3 text-sm font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/10"
+        >
+          Incident Postmortems ↗
+        </a>
+        {PROFILE.resume && (
+          <a
+            href={PROFILE.resume}
+            target="_blank"
+            rel="noopener"
+            class="rounded-full px-6 py-3 text-sm font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/10"
+          >
+            English Resume ↗
+          </a>
+        )}
         {PROFILE.github && (
           <a
             href={PROFILE.github}
             target="_blank"
             rel="noopener"
-            class="rounded-full px-7 py-3 font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/10"
+            class="rounded-full px-6 py-3 text-sm font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/10"
           >
             GitHub ↗
           </a>
         )}
-        {PROFILE.resume && (
-          <a
-            href={PROFILE.resume}
-            class="rounded-full px-7 py-3 font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/10"
-          >
-            简历
-          </a>
-        )}
       </div>
-      <!-- 集群真实数据的一行摘要，拿不到（本地预览、定时任务还没跑）时不显示 -->
-      <p data-live hidden class="mt-12 max-w-3xl text-sm text-slate-400">
+      <!-- Live cluster status bar (hidden if unavailable in local preview) -->
+      <p data-live hidden class="mt-10 max-w-3xl text-sm text-slate-400">
         <span class="mr-2 inline-block size-2 rounded-full bg-emerald-400 align-middle"></span>
         <span data-live-text></span>
       </p>
     </div>
   </section>
 
-  <!-- 真实运行的 Cloud & Web3 工具 -->
+  <!-- Live Public Tools -->
   <section class="border-b border-slate-200 bg-white py-16">
     <div class={wrap}>
       <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p class={eyebrow}>Live Public Tools</p>
+          <p class={eyebrow}>Live Public Services</p>
           <h2 class="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            真正跑在公网的云基建与 Web3 实用工具
+            Real Cloud &amp; Web3 Engineering Tools
           </h2>
         </div>
         <a href="/tools/" class="text-sm font-semibold text-amber-700 hover:text-amber-800">
-          查看全部工具货架 →
+          Browse All Tools →
         </a>
       </div>
       <div class="mt-8 grid gap-6 md:grid-cols-2">
@@ -102,11 +112,11 @@ const badge = (s: WorkStatus) =>
             Live Telemetry · Every 2m
           </span>
           <h3 class="mt-4 text-xl font-bold group-hover:text-amber-300">
-            Web3 RPC &amp; AI API 实时观测站 →
+            Web3 RPC &amp; AI API Real-Time Observatory →
           </h3>
           <p class="mt-2 text-sm leading-relaxed text-slate-300">
-            实时拨测 Ethereum / Arbitrum / Base / Optimism / Solana 公共 RPC（真实检测区块 Sync Lag
-            抓假活）与主流 AI / Cloud API 延迟。
+            Probes 20 public EVM &amp; Solana RPCs (detecting silent block-height Sync Lag) and
+            major AI / Cloud APIs with P95 latency and a public JSON endpoint.
           </p>
         </a>
         <a
@@ -117,24 +127,25 @@ const badge = (s: WorkStatus) =>
             AWS + Terraform + FinOps
           </span>
           <h3 class="mt-4 text-xl font-bold group-hover:text-amber-700">
-            AWS VPC 子网规划 &amp; Terraform 生成器 →
+            AWS VPC Subnet Planner &amp; Terraform Generator →
           </h3>
           <p class="mt-2 text-sm leading-relaxed text-slate-600">
-            多可用区 CIDR 可视化切分（精确扣除 AWS 5 个保留 IP）、NAT Gateway
-            成本权衡，一键导出可直接 apply 的 Terraform HCL。
+            Visual multi-AZ CIDR allocator (accounting for AWS 5-IP reservation), NAT Gateway FinOps
+            trade-offs, EKS tags, and one-click downloadable vpc.tf.
           </p>
         </a>
       </div>
     </div>
   </section>
 
-  <!-- 代表作 -->
-  <section id="projects" class="bg-slate-50 py-24">
+  <!-- Core Infrastructure Projects -->
+  <section id="projects" class="bg-slate-50 py-20">
     <div class={wrap}>
-      <p class={eyebrow}>代表作</p>
-      <h2 class={h2}>能在真实环境里跑的 AI 应用</h2>
+      <p class={eyebrow}>Production Infrastructure</p>
+      <h2 class={h2}>Real Systems Running 24/7</h2>
       <p class="mt-4 max-w-2xl text-slate-600">
-        每个作品都可以在线体验。状态如实标注：「真实环境运行中」查的是本站真实的服务器，「演示数据」用的是虚构的公司数据。
+        Every system listed below runs on live infrastructure with public source code, automated
+        CI/CD, and verifiable telemetry—no mocked demos.
       </p>
       <div class="mt-12 space-y-6">
         {PROJECTS.map((w) => (
@@ -162,12 +173,14 @@ const badge = (s: WorkStatus) =>
               </div>
             </div>
             <div class="flex flex-col lg:col-span-2">
-              <p class="text-sm font-semibold text-slate-900">工程要点</p>
+              <p class="text-xs font-semibold tracking-wider text-slate-400 uppercase">
+                Engineering Highlights
+              </p>
               <ul class="mt-3 space-y-2.5 text-sm leading-relaxed text-slate-600">
                 {w.highlights.map((h) => (
                   <li class="flex gap-2">
-                    <span class="font-bold text-amber-500">✓</span>
-                    {h}
+                    <span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-amber-500"></span>
+                    <span>{h}</span>
                   </li>
                 ))}
               </ul>
@@ -176,20 +189,12 @@ const badge = (s: WorkStatus) =>
                   href={w.demo.href}
                   target={external(w.demo.href) ? '_blank' : undefined}
                   rel={external(w.demo.href) ? 'noopener' : undefined}
-                  class="group mt-6 flex items-center gap-4 rounded-xl bg-amber-50 p-4 ring-1 ring-amber-200 transition hover:bg-amber-100 hover:ring-amber-300 lg:mt-auto"
+                  class="mt-auto pt-6 text-sm font-semibold text-amber-700 hover:text-amber-800"
                 >
-                  <span class="grid size-10 shrink-0 place-items-center rounded-full bg-amber-400 text-slate-950 shadow-md shadow-amber-400/30">
-                    ▶
-                  </span>
-                  <span class="leading-snug">
-                    <span class="block font-semibold text-slate-900">{w.demo.label}</span>
-                    {w.demo.hint && (
-                      <span class="mt-0.5 block text-sm text-slate-600">{w.demo.hint}</span>
-                    )}
-                  </span>
-                  <span class="ml-auto text-lg text-amber-700 transition group-hover:translate-x-0.5">
-                    {external(w.demo.href) ? '↗' : '→'}
-                  </span>
+                  {w.demo.label} {external(w.demo.href) ? '↗' : '→'}
+                  {w.demo.hint && (
+                    <span class="mt-0.5 block font-normal text-slate-500">{w.demo.hint}</span>
+                  )}
                 </a>
               )}
             </div>
@@ -197,8 +202,8 @@ const badge = (s: WorkStatus) =>
         ))}
       </div>
 
-      <h3 class="mt-16 text-xl font-bold text-slate-900">其他作品</h3>
-      <div class="mt-6 grid gap-6 md:grid-cols-2">
+      <h3 class="mt-16 text-lg font-bold text-slate-900">Internal Platform Utilities</h3>
+      <div class="mt-5 grid gap-6 md:grid-cols-2">
         {OTHER_WORKS.map((w) => (
           <article class="flex flex-col rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
             <span
@@ -218,15 +223,6 @@ const badge = (s: WorkStatus) =>
                 </span>
               ))}
             </div>
-            {w.demo === 'chat' && (
-              <button
-                type="button"
-                data-open-chat
-                class="mt-auto self-start pt-5 text-sm font-semibold text-amber-700 hover:text-amber-800"
-              >
-                打开 AI 助手 →
-              </button>
-            )}
             {w.demo && w.demo !== 'chat' && (
               <a
                 href={w.demo.href}
@@ -246,11 +242,11 @@ const badge = (s: WorkStatus) =>
     </div>
   </section>
 
-  <!-- 技术栈 -->
-  <section id="skills" class="py-24">
+  <!-- Core Skill Stack -->
+  <section id="skills" class="py-20">
     <div class={wrap}>
-      <p class={eyebrow}>技术栈</p>
-      <h2 class={h2}>从模型调用到上线运维</h2>
+      <p class={eyebrow}>Technical Stack</p>
+      <h2 class={h2}>Core Cloud Infrastructure Stack</h2>
       <div class="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
         {SKILLS.map((g) => (
           <div>
@@ -266,32 +262,40 @@ const badge = (s: WorkStatus) =>
     </div>
   </section>
 
-  <!-- 关于我 -->
-  <section class="bg-slate-950 py-24 text-white">
+  <!-- About Strip -->
+  <section class="bg-slate-950 py-20 text-white">
     <div class="mx-auto max-w-3xl px-5">
-      <p class="text-sm font-semibold tracking-widest text-amber-300">关于我</p>
-      <h2 class="mt-3 text-3xl font-bold tracking-tight">10 年制造业 IT，自学转做 AI 应用</h2>
+      <p class="text-xs font-semibold tracking-widest text-amber-300 uppercase">About</p>
+      <h2 class="mt-3 text-3xl font-bold tracking-tight">
+        11 Years in Enterprise Networking &amp; Linux → Cloud Infrastructure
+      </h2>
       <p class="mt-6 leading-relaxed text-slate-300">
-        在一家制造企业的信息部工作了 10 年：前 7 年以桌面运维为主，后 3 年自学
-        Python、数据分析和开发。现在专注 AI
-        应用开发：把大模型接进真实的业务和系统里，做到能稳定运行、出了问题能发现、能恢复。
-      </p>
-      <p class="mt-4 leading-relaxed text-slate-300">
-        正在按一份完整的知识清单系统补齐 AI 应用开发的知识体系，项目里用到的每项技术都要能讲清原理。
+        Spent 11 years owning physical servers, VMware virtualization, switches, routers, firewalls,
+        VLANs, and VPNs for a 500-person manufacturing enterprise. Now translating that deep
+        networking and troubleshooting foundation into automated AWS, Terraform, Kubernetes, and
+        Web3 infrastructure.
       </p>
       <div class="mt-8 flex flex-wrap gap-4">
         <a
           href="/about/"
           class="rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-slate-200"
         >
-          更多关于我
+          More About Me
+        </a>
+        <a
+          href="https://cv.liuxd.dev/"
+          target="_blank"
+          rel="noopener"
+          class="rounded-full px-6 py-2.5 text-sm font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/10"
+        >
+          Full Portfolio &amp; Resume ↗
         </a>
         <button
           type="button"
           data-open-chat
           class="rounded-full px-6 py-2.5 text-sm font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/10"
         >
-          问 AI 助手 / 留言
+          Ask / Leave a Message
         </button>
       </div>
     </div>
@@ -309,10 +313,10 @@ const badge = (s: WorkStatus) =>
       const box = document.querySelector<HTMLElement>('[data-live]');
       const text = box?.querySelector('[data-live-text]');
       if (!box || !text) return;
-      text.textContent = `本站集群实况：${summarize(s, new Date())}`;
+      text.textContent = `Live Cluster Telemetry: ${summarize(s, new Date())}`;
       box.hidden = false;
     })
     .catch(() => {
-      // 拿不到实况时首屏照常显示，不提示错误
+      // Skip quietly if /status.json is absent during local preview
     });
 </script>

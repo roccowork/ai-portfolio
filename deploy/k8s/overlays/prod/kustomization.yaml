@@ -5,7 +5,7 @@ resources:
 images:
   - name: ghcr.io/roccowork/ops-desk
     # 线上运行的版本（commit SHA）。由 CI 在构建镜像后自动更新并提交，Argo CD 据此同步
-    newTag: 96acb67e1dc7541a84d1b49a4e2157c2f927e9d5
+    newTag: 4d3c7082403d70ef73ca73cb7b4aa8ae10ac6f1d
   - name: ghcr.io/roccowork/ops-desk-ai
     # 和站点镜像用同一个 commit SHA，CI 一起更新
-    newTag: 96acb67e1dc7541a84d1b49a4e2157c2f927e9d5
+    newTag: 4d3c7082403d70ef73ca73cb7b4aa8ae10ac6f1d

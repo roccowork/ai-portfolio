@@ -1,0 +1,188 @@
+---
+import Base from '../../layouts/Base.astro';
+import { BRAND } from '../../lib/site';
+
+interface ToolCard {
+  id: string;
+  category: 'Cloud / AWS' | 'Web3 / Crypto' | 'Networking' | 'Kubernetes';
+  name: string;
+  summary: string;
+  status: 'live' | 'next';
+  href?: string;
+  tags: string[];
+}
+
+const TOOLS: ToolCard[] = [
+  {
+    id: 'vpc-planner',
+    category: 'Cloud / AWS',
+    name: 'AWS VPC Subnet Planner & Terraform Generator',
+    summary:
+      'Visual multi-AZ CIDR calculator accounting for AWS 5-IP reservations, NAT Gateway FinOps trade-offs, EKS tags, and downloadable Terraform HCL.',
+    status: 'live',
+    href: '/tools/vpc-planner/',
+    tags: ['AWS VPC', 'Terraform HCL', 'CIDR', 'FinOps'],
+  },
+  {
+    id: 'observatory',
+    category: 'Web3 / Crypto',
+    name: 'Web3 RPC & AI API Real-Time Observatory',
+    summary:
+      'Live probing of Ethereum, Arbitrum, Base, Optimism & Solana public RPCs (with block-height Sync Lag detection) plus major AI & Cloud APIs.',
+    status: 'live',
+    href: '/observatory/',
+    tags: ['JSON-RPC', 'Sync Lag', 'AI APIs', 'Public API'],
+  },
+  {
+    id: 'netcheck',
+    category: 'Networking',
+    name: 'Domain DNS / TLS / HTTP Deep Inspector',
+    summary:
+      'Compare 8.8.8.8 vs 1.1.1.1 DNS records, inspect TLS certificate chains & expiry, and trace HTTP timing breakdown with strict SSRF protection.',
+    status: 'next',
+    tags: ['DNS', 'TLS', 'HTTP Timing', 'SSRF Guard'],
+  },
+  {
+    id: 'iam-audit',
+    category: 'Cloud / AWS',
+    name: 'AWS IAM Least-Privilege Policy Auditor',
+    summary:
+      'Client-side static analyzer for IAM Policy JSON that flags wildcard permissions, privilege escalation paths, and suggests tighter scoping.',
+    status: 'next',
+    tags: ['AWS IAM', 'Security', 'Least Privilege'],
+  },
+  {
+    id: 'k8s-lint',
+    category: 'Kubernetes',
+    name: 'Kubernetes Manifest Production Readiness Check',
+    summary:
+      'Audit Deployment YAML for missing readiness probes, unbounded CPU/memory limits, root containers, and PDB best practices.',
+    status: 'next',
+    tags: ['Kubernetes', 'YAML', 'Security'],
+  },
+  {
+    id: 'web3-gas',
+    category: 'Web3 / Crypto',
+    name: 'Multi-Chain Gas & Validator Node Toolkit',
+    summary:
+      'Planned expansion shelf for EVM/Solana gas estimation, calldata inspection, and validator node health utilities.',
+    status: 'next',
+    tags: ['Web3 Infra', 'Gas', 'Validator'],
+  },
+];
+
+const categories = ['All', 'Cloud / AWS', 'Web3 / Crypto', 'Networking', 'Kubernetes'];
+---
+
+<Base
+  title={`Cloud & Web3 Infra Tools · ${BRAND.name}`}
+  description="Practical engineering tools for Cloud Infrastructure, AWS Terraform, Networking, Kubernetes, and Web3 RPC operations."
+>
+  <section class="bg-slate-950 py-14 text-white">
+    <div class="mx-auto max-w-6xl px-5">
+      <p class="text-xs font-semibold tracking-widest text-amber-300 uppercase">
+        Practical Engineering Toolkit
+      </p>
+      <h1 class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+        Cloud &amp; Web3 Infrastructure Tools
+      </h1>
+      <p class="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
+        Real utilities built for day-to-day cloud architecture, network debugging, and Web3 node
+        operations—not throwaway demos.
+      </p>
+    </div>
+  </section>
+
+  <section class="bg-slate-50 py-12">
+    <div class="mx-auto max-w-6xl px-5">
+      <div class="flex flex-wrap gap-2" data-tool-filters>
+        {categories.map((c, idx) => (
+          <button
+            type="button"
+            data-cat={c}
+            class:list={[
+              'rounded-full px-4 py-1.5 text-xs font-semibold ring-1 transition',
+              idx === 0
+                ? 'bg-slate-900 text-white ring-slate-900'
+                : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-100',
+            ]}
+          >
+            {c}
+          </button>
+        ))}
+      </div>
+
+      <div class="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3" data-tool-grid>
+        {TOOLS.map((t) => (
+          <article
+            data-category={t.category}
+            class="flex flex-col rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 transition hover:shadow-md"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                {t.category}
+              </span>
+              <span
+                class:list={[
+                  'rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1',
+                  t.status === 'live'
+                    ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
+                    : 'bg-slate-100 text-slate-500 ring-slate-200',
+                ]}
+              >
+                {t.status === 'live' ? 'Live' : 'Planned'}
+              </span>
+            </div>
+
+            <h2 class="mt-4 text-lg font-bold text-slate-900">{t.name}</h2>
+            <p class="mt-2 text-sm leading-relaxed text-slate-600">{t.summary}</p>
+
+            <div class="mt-4 flex flex-wrap gap-1.5">
+              {t.tags.map((tag) => (
+                <span class="rounded bg-slate-50 px-2 py-0.5 font-mono text-[11px] text-slate-600 ring-1 ring-slate-200/70">
+                  {tag}
+                </span>
+              ))}
+            </div>
+
+            <div class="mt-auto pt-5">
+              {t.href ? (
+                <a
+                  href={t.href}
+                  class="inline-flex items-center text-sm font-semibold text-amber-700 hover:text-amber-800"
+                >
+                  Open Tool →
+                </a>
+              ) : (
+                <span class="text-xs font-medium text-slate-400">Coming in next iteration</span>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-tool-filters] button');
+  const cards = document.querySelectorAll<HTMLElement>('[data-tool-grid] article');
+
+  buttons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const selected = btn.dataset.cat || 'All';
+      buttons.forEach((b) => {
+        const active = b === btn;
+        b.className = `rounded-full px-4 py-1.5 text-xs font-semibold ring-1 transition ${
+          active
+            ? 'bg-slate-900 text-white ring-slate-900'
+            : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-100'
+        }`;
+      });
+      cards.forEach((card) => {
+        const match = selected === 'All' || card.dataset.category === selected;
+        card.hidden = !match;
+      });
+    });
+  });
+</script>

@@ -79,6 +79,55 @@ const badge = (s: WorkStatus) =>
     </div>
   </section>
 
+  <!-- 真实运行的 Cloud & Web3 工具 -->
+  <section class="border-b border-slate-200 bg-white py-16">
+    <div class={wrap}>
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p class={eyebrow}>Live Public Tools</p>
+          <h2 class="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            真正跑在公网的云基建与 Web3 实用工具
+          </h2>
+        </div>
+        <a href="/tools/" class="text-sm font-semibold text-amber-700 hover:text-amber-800">
+          查看全部工具货架 →
+        </a>
+      </div>
+      <div class="mt-8 grid gap-6 md:grid-cols-2">
+        <a
+          href="/observatory/"
+          class="group rounded-2xl bg-slate-950 p-7 text-white shadow-sm transition hover:bg-slate-900"
+        >
+          <span class="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-400/30">
+            Live Telemetry · Every 2m
+          </span>
+          <h3 class="mt-4 text-xl font-bold group-hover:text-amber-300">
+            Web3 RPC &amp; AI API 实时观测站 →
+          </h3>
+          <p class="mt-2 text-sm leading-relaxed text-slate-300">
+            实时拨测 Ethereum / Arbitrum / Base / Optimism / Solana 公共 RPC（真实检测区块 Sync Lag
+            抓假活）与主流 AI / Cloud API 延迟。
+          </p>
+        </a>
+        <a
+          href="/tools/vpc-planner/"
+          class="group rounded-2xl bg-slate-50 p-7 text-slate-900 shadow-sm ring-1 ring-slate-200 transition hover:ring-slate-400"
+        >
+          <span class="rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-700 ring-1 ring-sky-200">
+            AWS + Terraform + FinOps
+          </span>
+          <h3 class="mt-4 text-xl font-bold group-hover:text-amber-700">
+            AWS VPC 子网规划 &amp; Terraform 生成器 →
+          </h3>
+          <p class="mt-2 text-sm leading-relaxed text-slate-600">
+            多可用区 CIDR 可视化切分（精确扣除 AWS 5 个保留 IP）、NAT Gateway
+            成本权衡，一键导出可直接 apply 的 Terraform HCL。
+          </p>
+        </a>
+      </div>
+    </div>
+  </section>
+
   <!-- 代表作 -->
   <section id="projects" class="bg-slate-50 py-24">
     <div class={wrap}>

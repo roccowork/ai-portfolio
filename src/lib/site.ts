@@ -37,9 +37,10 @@ export const ANALYTICS = {
 
 /** 顶部导航 */
 export const NAV = [
-  { name: '代表作', href: '/#projects' },
+  { name: 'Observatory', href: '/observatory/' },
+  { name: 'Tools', href: '/tools/' },
   { name: '值班大屏', href: '/ops-agent/' },
-  { name: '技术栈', href: '/#skills' },
+  { name: '代表作', href: '/#projects' },
   { name: '关于我', href: '/about/' },
 ];
 

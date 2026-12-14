@@ -35,6 +35,7 @@ from . import extract as ex
 from . import minutes as mn
 from .telegram import OpsBot, Telegram
 from . import opsagent as ops
+from . import observatory as obs
 from . import opswall
 from . import triage as tr
 from .config import Settings
@@ -78,6 +79,7 @@ def create_app(
     odoo: Odoo | None = None,
     cluster: ops.Cluster | None = None,
     telegram: Telegram | None = None,
+    observatory: obs.Observatory | None = None,
 ) -> FastAPI:
     s = settings or Settings()
     ledger = gateway.ledger if gateway else Ledger(s.data_dir / "ai.db")
@@ -88,6 +90,7 @@ def create_app(
     erp = odoo or (Odoo(s.odoo_url, s.odoo_db, s.odoo_user, s.odoo_password) if s.odoo_password else None)
     plans = ag.PlanStore()
     k8s = cluster or ops.Cluster(s.prom_url)
+    obs_service = observatory or obs.Observatory()
 
     async def ops_status() -> dict:
         """服务器状态：集群概况 + 正在触发的告警（只读）"""
@@ -254,16 +257,19 @@ def create_app(
     @contextlib.asynccontextmanager
     async def lifespan(_: FastAPI):
         task = asyncio.create_task(build_index())
+        obs_task = asyncio.create_task(obs_service.run_loop())
         poll = asyncio.create_task(bot.run()) if bot else None
         menu_task = asyncio.create_task(set_console_menu()) if tg else None
         yield
         task.cancel()
+        obs_task.cancel()
         if poll:
             poll.cancel()
         if menu_task:
             menu_task.cancel()
         if tg:
             await tg.close()
+        await obs_service.close()
         await gw.close()
         if erp:
             await erp.close()
@@ -306,6 +312,15 @@ def create_app(
     @app.api_route("/api/ai/health", methods=["GET", "HEAD"])
     def health():
         return {"status": "ok", "enabled": s.enabled, "index_ready": qa.ready, "opsdocs_ready": docs.ready, "opsdocs_chunks": len(docs.chunks)}
+
+    @app.get("/api/ai/observatory")
+    async def observatory_snapshot():
+        return await obs_service.snapshot()
+
+    @app.post("/api/ai/observatory/refresh")
+    async def observatory_refresh():
+        data, refreshed = await obs_service.refresh()
+        return {**data, "refreshed": refreshed}
 
     @app.get("/api/ai/stats")
     def stats():

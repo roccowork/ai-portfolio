@@ -1,0 +1,35 @@
+---
+import Base from '../../../layouts/Base.astro';
+import VpcPlanner from '../../../components/VpcPlanner.vue';
+import { BRAND } from '../../../lib/site';
+---
+
+<Base
+  title={`AWS VPC Subnet Planner & Terraform Generator · ${BRAND.name}`}
+  description="Interactive AWS VPC CIDR subnet calculator with AWS 5-IP reservation accounting, FinOps NAT Gateway cost trade-offs, and production-ready Terraform HCL export."
+>
+  <section class="bg-slate-950 py-14 text-white">
+    <div class="mx-auto max-w-6xl px-5">
+      <a
+        href="/tools/"
+        class="text-xs font-semibold tracking-widest text-amber-300 uppercase hover:underline"
+      >
+        ← Cloud &amp; Web3 Tools
+      </a>
+      <h1 class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+        AWS VPC Subnet Planner &amp; Terraform Generator
+      </h1>
+      <p class="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
+        Design non-overlapping multi-AZ AWS VPC architectures with exact AWS 5-IP subnet
+        reservation, FinOps NAT Gateway cost trade-offs, EKS load-balancer tags, and ready-to-apply
+        Terraform HCL.
+      </p>
+    </div>
+  </section>
+
+  <section class="bg-slate-50 py-10">
+    <div class="mx-auto max-w-6xl px-5">
+      <VpcPlanner client:load />
+    </div>
+  </section>
+</Base>

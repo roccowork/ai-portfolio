@@ -7,19 +7,22 @@ import { BRAND } from '../../lib/site';
 ---
 
 <Base
-  title={`运维 Agent 值班台 · ${BRAND.name}`}
-  description="运维值班大屏：本站服务器的实时状态，加上会自己调用工具排查的 AI 运维 Agent，每一步实时显示。"
+  title={`Ops Agent Console · ${BRAND.name}`}
+  description="Live SRE operations console: real-time cluster telemetry paired with an AI Ops Agent that autonomously invokes read-only tools to investigate and streams every step live."
 >
   <section class="bg-slate-950 pt-12 pb-16 text-white">
     <div class="mx-auto max-w-6xl px-5">
       <p class="text-sm font-semibold tracking-widest text-amber-300">
-        在线体验 · 运维 Agent 值班台
+        LIVE DEMO · OPS AGENT CONSOLE
       </p>
-      <h1 class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">这台服务器，此刻的样子</h1>
+      <h1 class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+        Inside This Server, Right Now
+      </h1>
       <p class="mt-3 max-w-3xl leading-relaxed text-slate-300">
-        上面是本站服务器的实时状态，直接来自 Prometheus 和 K8s，每 15 秒刷新。下面可以问运维
-        Agent：它会自己决定查什么，调用工具读取<b class="text-white">真实运行的服务器</b>
-        ，每一步都实时显示，最后给出结论和依据。
+        Above is the live telemetry of this server, pulled directly from Prometheus and Kubernetes
+        every 15 seconds. Below, ask the Ops Agent anything: it decides what to inspect, invokes
+        read-only tools against the <b class="text-white">live production cluster</b>, streams every
+        step in real time, and returns a grounded diagnosis.
       </p>
       <div class="mt-8">
         <OpsWall client:load />
@@ -29,15 +32,17 @@ import { BRAND } from '../../lib/site';
       </div>
       <ul class="mt-4 grid gap-3 text-sm text-slate-400 sm:grid-cols-3">
         <li class="rounded-xl bg-white/[0.03] p-4 ring-1 ring-white/10">
-          <b class="text-slate-200">只读</b>：只能查，不能重启、删除或修改任何东西
+          <b class="text-slate-200">Read-only</b>: Can inspect metrics, pods, and logs, but cannot
+          restart, delete, or mutate any cluster resource
         </li>
         <li class="rounded-xl bg-white/[0.03] p-4 ring-1 ring-white/10">
-          <b class="text-slate-200">程序核对</b>
-          ：回答里提到的工具必须真的调用过，数字必须在查询结果里找得到，否则退回重答
+          <b class="text-slate-200">Programmatic verification</b>: Every tool cited must have been
+          actually called, and every number must match tool output—otherwise the answer is rejected
+          and regenerated
         </li>
         <li class="rounded-xl bg-white/[0.03] p-4 ring-1 ring-white/10">
-          <b class="text-slate-200">每人每天 10 次</b>
-          ：每次排查都会真实调用大模型；上面的大屏不调用模型
+          <b class="text-slate-200">10 queries/day per visitor</b>: Each investigation invokes a
+          real LLM; the live telemetry wall above uses zero LLM calls
         </li>
       </ul>
     </div>
@@ -45,33 +50,41 @@ import { BRAND } from '../../lib/site';
 
   <section class="bg-slate-50 py-16">
     <div class="mx-auto max-w-4xl px-5">
-      <p class="text-sm font-semibold tracking-widest text-amber-600">自愈记录</p>
+      <p class="text-sm font-semibold tracking-widest text-amber-600">AUTO-REMEDIATION LOG</p>
       <h2 class="mt-3 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-        出了故障，它自己处理
+        When Alerts Fire, It Handles Them
       </h2>
       <p class="mt-4 max-w-2xl leading-relaxed text-slate-600">
-        告警一响，运维 Agent
-        自动查原因，再从预先写好的操作清单里选处理办法：补跑失败的备份、重建卡死的 Pod
-        这类低风险操作直接执行；重启服务等关键操作推送到手机，由人点「执行」才动手。执行后它会检查有没有真的恢复。下面是这台服务器上真实发生过的记录。
+        When an alert triggers, the Ops Agent automatically investigates the root cause and selects
+        a remediation from a predefined runbook allowlist: low-risk actions (re-running a failed
+        backup, recreating a stuck Pod) execute automatically, while critical actions (restarting a
+        service) push an approval prompt to my phone and only run after I tap Approve. Afterward, it
+        verifies recovery. Below are real incidents handled on this server.
       </p>
       <div class="mt-8">
         <HealLog client:visible />
       </div>
       <div class="mt-10 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
-        <h3 class="text-lg font-bold text-slate-900">故障演练评测：它哪里还不行</h3>
+        <h3 class="text-lg font-bold text-slate-900">
+          Chaos Drill Benchmark: Where It Still Falls Short
+        </h3>
         <p class="mt-2 text-sm leading-relaxed text-slate-600">
-          21 道演练题（真实集群快照上注入故障），整体通过 52.4%：工具选对 95%、根因要点
-          90%，但需要提处置的题只对了
-          44%。模型会提不相关的操作（证书续期失败却提议补跑备份），偶尔编造查询结果里没有的数字。
+          Across 21 fault-injection scenarios (built from real cluster snapshots), overall pass rate
+          is 52.4%: 95% tool selection accuracy and 90% root-cause identification, but only 44% on
+          cases requiring a remediation proposal. The model occasionally suggests irrelevant actions
+          (e.g. re-running a backup for a TLS renewal failure) or hallucinates numbers not present
+          in tool outputs.
         </p>
         <p class="mt-2 text-sm leading-relaxed text-slate-600">
-          所以它只能从预先写好的操作清单里选，关键操作要人点「执行」——提错了也造不成破坏。下一步：按告警类型限定可选操作，或换更强的模型。
+          That is why execution is strictly bounded to a predefined allowlist and critical actions
+          require human approval—a bad proposal cannot cause damage. Next steps: scope allowed
+          actions by alert type or upgrade to a stronger model.
           <a
             class="text-amber-700 hover:underline"
-            href="https://github.com/roccowork/ai-portfolio#效果评测"
+            href="https://github.com/roccowork/ai-portfolio#evaluation"
             target="_blank"
           >
-            评测方法和五次结果 ↗
+            Benchmark methodology &amp; 5 runs ↗
           </a>
         </p>
       </div>

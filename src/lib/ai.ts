@@ -1,6 +1,5 @@
-// 请求 AI 服务的公共函数。接口由 ai/ 下的 FastAPI 服务提供，和站点同域（/api/ai/*）。
+// Shared client helpers for /api/ai/* endpoints.
 
-/** 每次模型调用的模型名、token、费用（元）和耗时，演示页面上直接展示 */
 export interface Meta {
   model: string;
   tokens_in: number;
@@ -15,10 +14,13 @@ async function handle<T>(r: Response): Promise<T> {
   try {
     detail = ((await r.json()) as { detail?: unknown }).detail as string;
   } catch {
-    // 非 JSON 响应（比如网关超时）
+    // Non-JSON response (e.g. gateway timeout)
   }
   if (typeof detail !== 'string' || !detail) {
-    detail = r.status === 429 ? '请求太频繁，请稍后再试' : `服务暂时不可用（${r.status}）`;
+    detail =
+      r.status === 429
+        ? 'Too many requests, please try again later.'
+        : `Service unavailable (${r.status})`;
   }
   throw new Error(detail);
 }

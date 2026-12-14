@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// ChatBI：用中文问本站自己的运行数据。上面是数据目录（/api/ai/chatbi/catalog，不调用模型），
-// 下面提问后：结论、图表、明细、AI 写的 SQL、执行过程，都来自 /api/ai/chatbi 的真实结果
+// ChatBI: query this site's live operational telemetry in natural language.
+// Data catalog loads from /api/ai/chatbi/catalog (no LLM call); queries post to /api/ai/chatbi.
 import { computed, onMounted, ref } from 'vue';
 import { getJSON, postJSON, type Meta } from '../../lib/ai';
 import AiMeta from './AiMeta.vue';
@@ -29,13 +29,13 @@ interface Table {
   to: string | null;
 }
 
-// 示例问题按数据表分组；查的是本站自己的运行数据（每 10 分钟更新）
+// Sample prompts grouped by table; backed by live operational snapshots (refreshed every 10 min)
 const EXAMPLES: Record<string, string[]> = {
-  ai_usage: ['最近 7 天每天的 AI 调用次数', '哪个 AI 功能花钱最多？'],
-  incidents: ['告警自愈一共处理了几次，成功率多少？'],
-  eval_runs: ['运维知识库评测的命中率变化'],
-  site_traffic: ['最近每天的访问量和 5xx 错误'],
-  deploys: ['最近几次发布是什么时候？'],
+  ai_usage: ['Daily AI calls over the last 7 days', 'Which AI feature costs the most?'],
+  incidents: ['How many auto-remediations ran, and what is the success rate?'],
+  eval_runs: ['Ops knowledge base eval Hit@1 trend'],
+  site_traffic: ['Recent daily visits and 5xx errors'],
+  deploys: ['When were the most recent deployments?'],
 };
 const ICON: Record<string, string> = {
   ai_usage: '¥',
@@ -56,7 +56,7 @@ onMounted(async () => {
   try {
     tables.value = (await getJSON<{ tables: Table[] }>('/api/ai/chatbi/catalog')).tables;
   } catch {
-    // 目录拿不到不影响提问
+    // Catalog failure should not block querying
   }
 });
 
@@ -77,7 +77,7 @@ async function ask(q?: string) {
   }
 }
 
-// ── 图表：x 列作标签，y 列作数值，最多 20 个点；纵轴包含 0，负数画在 0 线下方 ──
+// Chart: x column for labels, y column for values, up to 20 points; y-axis includes 0, negatives extend below 0
 const W = 600;
 const H = 220;
 const chart = computed(() => {
@@ -99,7 +99,7 @@ const chart = computed(() => {
 });
 const fmt = (v: number) =>
   Math.abs(v) >= 10000
-    ? `${(v / 10000).toFixed(1)}万`
+    ? `${(v / 1000).toFixed(1)}k`
     : Number.isInteger(v)
       ? String(v)
       : v.toFixed(2);
@@ -112,7 +112,7 @@ const linePath = computed(() =>
 const show = (v: unknown) => (v === null || v === undefined ? '—' : String(v));
 const isNum = (v: unknown) => typeof v === 'number';
 
-// ── SQL 高亮：先转义，再给关键字和字符串上色 ──
+// SQL highlighting: escape HTML first, then highlight keywords and string literals
 const KW =
   /\b(SELECT|FROM|WHERE|GROUP BY|ORDER BY|LIMIT|AS|AND|OR|ON|JOIN|LEFT|IN|NOT|NULL|IS|DESC|ASC|COUNT|SUM|AVG|MIN|MAX|ROUND|CASE|WHEN|THEN|ELSE|END|WITH|DISTINCT|HAVING|BETWEEN|LIKE)\b/gi;
 const sqlHtml = computed(() => {
@@ -127,17 +127,20 @@ const steps = computed(() => {
   const r = res.value;
   if (!r) return [];
   return [
-    { t: '理解问题', d: '按语义层的口径和真实日期' },
-    { t: '写 SQL', d: r.retried ? '第一次执行报错，AI 按报错改了一次' : '一次写对' },
-    { t: '只读执行', d: `返回 ${r.rows.length} 行 · 最多 200 行、2 秒超时` },
-    { t: '解读结果', d: '只按查询结果说，不推测原因' },
+    { t: 'Parse Intent', d: 'Using semantic layer definitions & current date' },
+    {
+      t: 'Generate SQL',
+      d: r.retried ? 'First query errored; self-corrected once' : 'Succeeded on first attempt',
+    },
+    { t: 'Read-Only Exec', d: `Returned ${r.rows.length} rows · max 200 rows, 2s timeout` },
+    { t: 'Summarize', d: 'Grounded strictly in query output, no speculation' },
   ];
 });
 </script>
 
 <template>
   <div>
-    <!-- 数据目录 -->
+    <!-- Data Catalog -->
     <div v-if="tables.length" class="grid grid-cols-2 gap-3 sm:grid-cols-5">
       <div
         v-for="t in tables"
@@ -152,17 +155,17 @@ const steps = computed(() => {
           <span class="text-sm font-semibold text-slate-900">{{ t.name }}</span>
         </div>
         <div class="mt-3 font-mono text-2xl font-bold text-slate-900 tabular-nums">
-          {{ t.rows }}<span class="ml-1 text-xs font-normal text-slate-500">行</span>
+          {{ t.rows }}<span class="ml-1 text-xs font-normal text-slate-500">rows</span>
         </div>
         <p class="mt-1 text-xs leading-relaxed text-slate-500">{{ t.desc }}</p>
         <p class="mt-2 font-mono text-[11px] text-slate-400">
           {{ t.table
-          }}<template v-if="t.from"> · {{ t.from.slice(5) }}～{{ t.to?.slice(5) }}</template>
+          }}<template v-if="t.from"> · {{ t.from.slice(5) }}–{{ t.to?.slice(5) }}</template>
         </p>
       </div>
     </div>
 
-    <!-- 提问 -->
+    <!-- Query Input -->
     <div
       class="mt-6 rounded-2xl bg-gradient-to-br from-sky-500 via-indigo-500 to-violet-500 p-[1.5px] shadow-lg shadow-indigo-500/10"
     >
@@ -173,7 +176,7 @@ const steps = computed(() => {
         <input
           v-model="question"
           maxlength="200"
-          placeholder="用一句话问数据，例如：哪个 AI 功能花钱最多？"
+          placeholder="Ask about live site data, e.g., Which AI feature costs the most?"
           class="min-w-0 flex-1 rounded-xl px-3 py-3 text-lg outline-none placeholder:text-slate-400"
         />
         <button
@@ -181,7 +184,7 @@ const steps = computed(() => {
           :disabled="loading || question.trim().length < 2"
           class="rounded-xl bg-slate-900 px-6 py-3 font-semibold text-white transition hover:bg-slate-700 disabled:opacity-40"
         >
-          {{ loading ? '查询中…' : '查询' }}
+          {{ loading ? 'Querying…' : 'Query' }}
         </button>
       </form>
     </div>
@@ -208,22 +211,22 @@ const steps = computed(() => {
       {{ error }}
     </p>
 
-    <!-- 查询中：骨架屏 -->
+    <!-- Loading Skeleton -->
     <div
       v-if="loading"
       class="mt-6 space-y-3 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200"
     >
       <p class="text-sm text-slate-500">
-        AI 正在理解「{{ asked }}」，写 SQL 并执行，一般 5～15 秒……
+        AI is analyzing "{{ asked }}", generating SQL, and executing it—typically takes 5–15s...
       </p>
       <div class="h-5 w-3/4 animate-pulse rounded bg-slate-100"></div>
       <div class="h-40 animate-pulse rounded-xl bg-slate-100"></div>
     </div>
 
-    <!-- 结果 -->
+    <!-- Results -->
     <div v-if="res" class="mt-6 space-y-4">
       <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
-        <p class="text-xs font-semibold tracking-widest text-indigo-600">结论</p>
+        <p class="text-xs font-semibold tracking-widest text-indigo-600">SUMMARY</p>
         <p class="mt-2 border-l-4 border-indigo-400 pl-4 text-lg leading-relaxed text-slate-900">
           {{ res.answer }}
         </p>
@@ -288,7 +291,7 @@ const steps = computed(() => {
                 rx="4"
                 :fill="p.v < 0 ? '#f43f5e' : 'url(#bi-bar)'"
               >
-                <title>{{ p.label }}：{{ fmt(p.v) }}</title>
+                <title>{{ p.label }}: {{ fmt(p.v) }}</title>
               </rect>
               <text
                 :x="W / chart.pts.length / 2"
@@ -329,7 +332,7 @@ const steps = computed(() => {
                 stroke="#6366f1"
                 stroke-width="2"
               >
-                <title>{{ p.label }}：{{ fmt(p.v) }}</title>
+                <title>{{ p.label }}: {{ fmt(p.v) }}</title>
               </circle>
               <text
                 v-if="chart.pts.length <= 12 || i % 2 === 0"
@@ -350,7 +353,7 @@ const steps = computed(() => {
         class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200"
       >
         <p class="border-b border-slate-200 px-5 py-3 text-sm font-semibold text-slate-900">
-          明细 <span class="font-normal text-slate-500">· {{ res.rows.length }} 行</span>
+          Rows <span class="font-normal text-slate-500">· {{ res.rows.length }} rows</span>
         </p>
         <div class="max-h-72 overflow-auto">
           <table class="w-full text-sm">
@@ -386,10 +389,12 @@ const steps = computed(() => {
         <p
           class="flex items-center justify-between border-b border-white/10 px-5 py-3 text-xs text-slate-400"
         >
-          <span>AI 写的 SQL（只读执行）</span>
-          <span v-if="res.retried" class="text-amber-300">第一次执行报错，按报错改过一次</span>
+          <span>Generated SQL (read-only)</span>
+          <span v-if="res.retried" class="text-amber-300"
+            >First attempt failed; self-corrected from error</span
+          >
         </p>
-        <!-- eslint-disable vue/no-v-html -- 内容已先转义，只加了上色的 span -->
+        <!-- eslint-disable vue/no-v-html -- content is HTML-escaped before wrapping with highlight spans -->
         <pre
           class="overflow-x-auto p-5 font-mono text-xs leading-relaxed whitespace-pre-wrap text-slate-200"
           v-html="sqlHtml"

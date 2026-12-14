@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// 回放最近一次真实发布：从 git push 到新版本上线，每一步的时间都来自真实记录。
-// 上线时间来自 /status.json（集群里 ReplicaSet 的创建时间），其余来自 GitHub 公开 API（提交、CI 每个 job 和 step 的起止时间）。
-// GitHub API 不可用（限流等）时只显示步骤，不显示时间
+// Replay the latest production release: every timestamp from git push to rollout is pulled from live records.
+// Rollout time comes from /status.json (cluster ReplicaSet creation timestamp); earlier stages come from the public GitHub API.
+// Falls back to step labels without timestamps if the GitHub API is rate-limited or unreachable.
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import type { Deploy, Status } from '../lib/status';
 
@@ -29,12 +29,12 @@ interface GhJob {
 const deploys = ref<Deploy[]>([]);
 const message = ref('');
 const steps = ref<Step[]>([
-  { t: 'git push', d: '推送到 main' },
-  { t: 'CI 检查', d: '格式、lint、类型检查、单元测试' },
-  { t: '构建镜像', d: '推到 GHCR，标签是 commit SHA' },
-  { t: '写回 Git', d: '只改部署清单里的镜像标签' },
-  { t: 'Argo CD 同步', d: '发现 Git 变了，同步到集群' },
-  { t: '滚动更新', d: '新 Pod 就绪才接流量，旧的再下线' },
+  { t: 'git push', d: 'Pushed to main' },
+  { t: 'CI Checks', d: 'Format, lint, type-check, and unit tests' },
+  { t: 'Build Images', d: 'Pushed to GHCR with commit SHA tag' },
+  { t: 'Commit to Git', d: 'Updates image tag in deploy manifest' },
+  { t: 'Argo CD Sync', d: 'Detects Git drift and syncs to cluster' },
+  { t: 'Rolling Update', d: 'New Pod passes readiness before old exits' },
 ]);
 const active = ref(-1);
 const loaded = ref(false);
@@ -78,14 +78,18 @@ async function load() {
         const builds = rel.filter((x) => x.name.startsWith('Run docker/build-push'));
         s[2].start = minT(builds.map((x) => x.started_at));
         s[2].end = maxT(builds.map((x) => x.completed_at));
-        const bump = rel.find((x) => x.name.includes('镜像标签'));
+        const bump = rel.find(
+          (x) =>
+            x.name.toLowerCase().includes('image tag') ||
+            x.name.includes('\u955c\u50cf\u6807\u7b7e'),
+        );
         s[3].start = bump?.started_at;
         s[3].end = bump?.completed_at;
         s[4].start = s[3].end;
         s[4].end = latest.time ?? undefined;
       }
     } catch {
-      // GitHub API 限流或网络问题：只显示步骤
+      // GitHub API rate limit or network error: render steps without timestamps
     }
   }
   loaded.value = true;
@@ -106,7 +110,7 @@ onUnmounted(() => clearTimeout(timer));
 
 const hm = (iso?: string | null) =>
   iso
-    ? new Date(iso).toLocaleTimeString('zh-CN', {
+    ? new Date(iso).toLocaleTimeString('en-US', {
         hour: '2-digit',
         minute: '2-digit',
         second: '2-digit',
@@ -116,12 +120,12 @@ const hm = (iso?: string | null) =>
 const secs = (a?: string, b?: string) =>
   a && b ? Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 1000)) : null;
 const dur = (n: number | null) =>
-  n == null ? '' : n >= 60 ? `${Math.floor(n / 60)} 分 ${n % 60} 秒` : `${n} 秒`;
+  n == null ? '' : n >= 60 ? `${Math.floor(n / 60)}m ${n % 60}s` : `${n}s`;
 const total = computed(() => secs(steps.value[0].start, steps.value[5].start));
 const day = (iso: string | null) =>
   iso
-    ? new Date(iso).toLocaleString('zh-CN', {
-        month: 'numeric',
+    ? new Date(iso).toLocaleString('en-US', {
+        month: 'short',
         day: 'numeric',
         hour: '2-digit',
         minute: '2-digit',
@@ -137,7 +141,7 @@ const latestSha = computed(
   <div class="rounded-3xl bg-slate-900 p-5 text-slate-200 ring-1 ring-white/10 sm:p-8">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <p class="text-sm font-semibold text-white">回放：最近一次真实发布</p>
+        <p class="text-sm font-semibold text-white">Replay: Latest Production Release</p>
         <p v-if="latestSha" class="mt-1 font-mono text-xs text-slate-400">
           <a
             :href="`https://github.com/${REPO}/commit/${latestSha}`"
@@ -153,13 +157,13 @@ const latestSha = computed(
         class="rounded-full px-4 py-1.5 text-sm font-semibold ring-1 ring-white/25 hover:bg-white/10"
         @click="play"
       >
-        ↻ 重放
+        ↻ Replay
       </button>
     </div>
 
-    <p v-if="!loaded" class="mt-6 text-sm text-slate-400">读取发布记录……</p>
+    <p v-if="!loaded" class="mt-6 text-sm text-slate-400">Loading deployment history...</p>
     <template v-else>
-      <!-- 进度条 -->
+      <!-- Progress bar -->
       <div class="mt-6 h-1 overflow-hidden rounded-full bg-white/10">
         <div
           class="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-1000 ease-out"
@@ -203,14 +207,14 @@ const latestSha = computed(
         v-if="total && active >= steps.length - 1"
         class="mt-5 text-sm text-slate-300 transition-opacity"
       >
-        从 push 到新版本开始上线：<b class="font-mono text-emerald-300">{{ dur(total) }}</b>
-        <span class="text-slate-500"
-          >（时间来自 GitHub Actions 记录和集群里新 ReplicaSet 的创建时间）</span
+        Push to live rollout: <b class="font-mono text-emerald-300">{{ dur(total) }}</b>
+        <span class="text-slate-500">
+          (sourced from GitHub Actions runs and cluster ReplicaSet creation time)</span
         >
       </p>
 
       <div v-if="deploys.length" class="mt-6 border-t border-white/10 pt-4">
-        <p class="text-xs text-slate-400">最近的发布（网站）</p>
+        <p class="text-xs text-slate-400">Recent Releases (Web)</p>
         <ul class="mt-2 grid gap-1 font-mono text-xs sm:grid-cols-2">
           <li v-for="d in deploys.slice(0, 6)" :key="d.sha" class="flex gap-3">
             <span class="text-slate-500">{{ day(d.time) }}</span>
@@ -222,7 +226,11 @@ const latestSha = computed(
               >{{ d.sha }}</a
             >
             <span :class="d.state === 'current' ? 'text-emerald-400' : 'text-slate-500'">{{
-              d.state === 'current' ? '当前版本' : d.state === 'not-ready' ? '未就绪' : '已替换'
+              d.state === 'current'
+                ? 'active'
+                : d.state === 'not-ready'
+                  ? 'not ready'
+                  : 'superseded'
             }}</span>
           </li>
         </ul>

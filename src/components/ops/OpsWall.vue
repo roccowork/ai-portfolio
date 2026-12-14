@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// 运维值班大屏：本站服务器的实时状态（/api/ai/ops/overview 每 15 秒、/api/ai/ops/trend 每 60 秒）。
-// 数据直接查 Prometheus，不调用模型；页面切到后台时暂停刷新，省请求
+// Live SRE telemetry wall: real-time cluster status (/api/ai/ops/overview every 15s, /api/ai/ops/trend every 60s).
+// Queries Prometheus directly with zero LLM calls; pauses polling when tab is hidden.
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { getJSON } from '../../lib/ai';
 
@@ -41,7 +41,7 @@ interface Overview {
   alerts7d: { name: string; severity: string; minutes: number }[] | null;
   probes?: Probe[] | null;
 }
-/** 外部拨测（Blackbox Exporter）：自己的网站和外部依赖 */
+/** External synthetic probes (Blackbox Exporter): own sites and upstream dependencies */
 interface Probe {
   name: string;
   group: 'own' | 'dependency';
@@ -50,8 +50,8 @@ interface Probe {
   cert_days: number | null;
 }
 const PROBE_GROUPS = [
-  { key: 'own', name: '自己的网站' },
-  { key: 'dependency', name: '外部依赖（百炼、GitHub、Cloudflare、Telegram）' },
+  { key: 'own', name: 'Own Endpoints' },
+  { key: 'dependency', name: 'External Dependencies (DashScope, GitHub, Cloudflare, Telegram)' },
 ] as const;
 type Series = [number, number][];
 interface Trend {
@@ -79,7 +79,7 @@ async function loadTrend() {
   try {
     trend.value = await getJSON<Trend>('/api/ai/ops/trend');
   } catch {
-    // 趋势图查不到就空着，不影响上面的状态
+    // Leave trend chart blank on error without disrupting top-level telemetry
   }
 }
 const visible = () => document.visibilityState === 'visible';
@@ -95,7 +95,7 @@ onMounted(() => {
 });
 onUnmounted(() => timers.forEach(clearInterval));
 
-// ── 展示用的小函数 ──
+// ── Display helpers ──
 const fmt = (v: number | null | undefined, d = 0) => (v == null ? '—' : v.toFixed(d));
 const tone = (v: number | null | undefined, warn = 70, bad = 85) =>
   v == null
@@ -110,12 +110,12 @@ const stroke = (v: number | null | undefined) =>
 function ago(iso: string | null | undefined): string {
   if (!iso) return '—';
   const s = Math.max(0, (now.value - new Date(iso).getTime()) / 1000);
-  if (s < 60) return `${Math.round(s)} 秒前`;
-  if (s < 3600) return `${Math.round(s / 60)} 分钟前`;
-  if (s < 86400) return `${Math.round(s / 3600)} 小时前`;
-  return `${Math.round(s / 86400)} 天前`;
+  if (s < 60) return `${Math.round(s)}s ago`;
+  if (s < 3600) return `${Math.round(s / 60)}m ago`;
+  if (s < 86400) return `${Math.round(s / 3600)}h ago`;
+  return `${Math.round(s / 86400)}d ago`;
 }
-const updatedAgo = computed(() => (ov.value?.ts ? ago(ov.value.ts) : '加载中'));
+const updatedAgo = computed(() => (ov.value?.ts ? ago(ov.value.ts) : 'Loading'));
 
 const gauges = computed(() => {
   const n = ov.value?.node;
@@ -123,21 +123,21 @@ const gauges = computed(() => {
     {
       label: 'CPU',
       v: n?.cpu_used_pct,
-      sub: ov.value?.cpu_cores ? `${ov.value.cpu_cores} 核` : '',
+      sub: ov.value?.cpu_cores ? `${ov.value.cpu_cores} cores` : '',
     },
     {
-      label: '内存',
+      label: 'Memory',
       v: n?.mem_used_pct,
-      sub: ov.value?.mem_total_gb ? `${fmt(ov.value.mem_total_gb)} G` : '',
+      sub: ov.value?.mem_total_gb ? `${fmt(ov.value.mem_total_gb)} GB` : '',
     },
     {
-      label: '磁盘',
+      label: 'Disk',
       v: n?.disk_used_pct,
-      sub: ov.value?.disk_total_gb ? `${fmt(ov.value.disk_total_gb)} G` : '',
+      sub: ov.value?.disk_total_gb ? `${fmt(ov.value.disk_total_gb)} GB` : '',
     },
   ];
 });
-const C = 2 * Math.PI * 42; // 圆环周长
+const C = 2 * Math.PI * 42; // Ring circumference
 
 const pods = computed(() =>
   Object.entries(ov.value?.pods ?? {}).sort((a, b) => b[1].total - a[1].total),
@@ -146,7 +146,7 @@ const podsTotal = computed(() => pods.value.reduce((s, [, p]) => s + p.total, 0)
 const podsRunning = computed(() => pods.value.reduce((s, [, p]) => s + p.running, 0));
 const firing = computed(() => (ov.value?.alerts ?? []).filter((a) => a.state === 'firing'));
 
-// 折线：横轴 60 分钟，纵轴 0～100（%），访问量按自己的最大值缩放
+// Sparklines: 60-minute X-axis, 0-100% Y-axis; request rate auto-scaled to its own peak
 const W = 300;
 const H = 90;
 function path(s: Series | undefined, max = 100): string {
@@ -163,7 +163,7 @@ function path(s: Series | undefined, max = 100): string {
 const reqMax = computed(() => Math.max(1, ...(trend.value?.req ?? []).map(([, v]) => v)) * 1.15);
 const last = (s: Series | undefined) => (s?.length ? s[s.length - 1][1] : null);
 
-// 备份：看最久没成功的那个（超过 26 小时会告警）
+// Backups: track the stalest successful job (alerts after 26h without success)
 const oldestBackup = computed(() =>
   (ov.value?.backups ?? []).reduce<string | null>(
     (o, b) => (!o || b.lastSuccess < o ? b.lastSuccess : o),
@@ -175,7 +175,7 @@ const alerts7d = computed(() => ov.value?.alerts7d ?? []);
 
 <template>
   <div class="text-slate-200">
-    <!-- 顶栏 -->
+    <!-- Header bar -->
     <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
       <div class="flex items-center gap-2">
         <span class="relative flex size-2.5">
@@ -185,20 +185,20 @@ const alerts7d = computed(() => ov.value?.alerts7d ?? []);
           <span class="relative inline-flex size-2.5 rounded-full bg-emerald-400"></span>
         </span>
         <span class="font-semibold tracking-widest text-emerald-300">LIVE</span>
-        <span>单节点 k3s · 香港</span>
-        <span v-if="ov?.uptime_days != null">· 已连续运行 {{ fmt(ov.uptime_days) }} 天</span>
+        <span>Single-node k3s · Hong Kong</span>
+        <span v-if="ov?.uptime_days != null">· Uptime {{ fmt(ov.uptime_days) }}d</span>
       </div>
       <span class="font-mono">{{
-        error ? `数据暂时取不到：${error}` : `更新于 ${updatedAgo} · 每 15 秒刷新`
+        error ? `Telemetry unavailable: ${error}` : `Updated ${updatedAgo} · Refreshes every 15s`
       }}</span>
     </div>
 
     <p v-if="ov && !ov.enabled" class="mt-6 rounded-xl bg-white/5 p-5 text-sm text-slate-400">
-      这里只能在集群里看到实时数据（本地开发环境没有集群权限）。
+      Live telemetry is only available inside the cluster (local dev has no cluster access).
     </p>
 
     <template v-else>
-      <!-- 第一排：三个圆环 + 四个指标 -->
+      <!-- Row 1: 3 resource gauges + 4 KPI cards -->
       <div class="mt-5 grid gap-3 lg:grid-cols-[1.1fr_1fr]">
         <div class="grid grid-cols-3 gap-3">
           <div
@@ -244,51 +244,51 @@ const alerts7d = computed(() => ov.value?.alerts7d ?? []);
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div class="rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10">
-            <div class="text-xs text-slate-400">网站访问</div>
+            <div class="text-xs text-slate-400">Request Rate</div>
             <div class="mt-1 font-mono text-2xl font-bold text-cyan-300 tabular-nums">
               {{ fmt(ov?.req_per_min, 1) }}
             </div>
-            <div class="text-xs text-slate-500">次 / 分钟</div>
+            <div class="text-xs text-slate-500">req / min</div>
           </div>
           <div class="rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10">
-            <div class="text-xs text-slate-400">5xx 错误率</div>
+            <div class="text-xs text-slate-400">5xx Error Rate</div>
             <div
               class="mt-1 font-mono text-2xl font-bold tabular-nums"
               :class="tone(ov?.err_5xx_pct, 1, 5)"
             >
               {{ fmt(ov?.err_5xx_pct, 2) }}<span class="text-sm">%</span>
             </div>
-            <div class="text-xs text-slate-500">最近 5 分钟</div>
+            <div class="text-xs text-slate-500">Last 5 min</div>
           </div>
           <div class="rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10">
-            <div class="text-xs text-slate-400">7 天可用率</div>
+            <div class="text-xs text-slate-400">7d Availability</div>
             <div class="mt-1 font-mono text-2xl font-bold text-emerald-400 tabular-nums">
               {{ fmt(ov?.availability7d, 2) }}<span class="text-sm">%</span>
             </div>
             <div class="text-xs text-slate-500">P95 {{ fmt(ov?.p95_ms) }} ms</div>
           </div>
           <div class="rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10">
-            <div class="text-xs text-slate-400">Pod 运行</div>
+            <div class="text-xs text-slate-400">Running Pods</div>
             <div
               class="mt-1 font-mono text-2xl font-bold tabular-nums"
               :class="podsRunning < podsTotal ? 'text-amber-300' : 'text-emerald-400'"
             >
               {{ podsRunning }}<span class="text-sm text-slate-500"> / {{ podsTotal }}</span>
             </div>
-            <div class="text-xs text-slate-500">{{ pods.length }} 个命名空间</div>
+            <div class="text-xs text-slate-500">{{ pods.length }} namespaces</div>
           </div>
         </div>
       </div>
 
-      <!-- 第二排：趋势 + 告警 -->
+      <!-- Row 2: 1h trend + active alerts -->
       <div class="mt-3 grid gap-3 lg:grid-cols-[1.6fr_1fr]">
         <div class="rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10">
           <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span class="text-slate-400">最近 1 小时</span>
+            <span class="text-slate-400">Last 1 Hour</span>
             <span class="flex gap-3">
               <span class="text-cyan-300">● CPU {{ fmt(last(trend?.cpu), 1) }}%</span>
-              <span class="text-violet-300">● 内存 {{ fmt(last(trend?.mem), 1) }}%</span>
-              <span class="text-emerald-300">● 访问 {{ fmt(last(trend?.req), 1) }}/分</span>
+              <span class="text-violet-300">● Mem {{ fmt(last(trend?.mem), 1) }}%</span>
+              <span class="text-emerald-300">● Traffic {{ fmt(last(trend?.req), 1) }}/m</span>
             </span>
           </div>
           <svg
@@ -333,14 +333,14 @@ const alerts7d = computed(() => ov.value?.alerts7d ?? []);
             />
           </svg>
           <p v-if="trend && !trend.cpu.length" class="text-center text-xs text-slate-500">
-            趋势数据暂时取不到
+            Trend data temporarily unavailable
           </p>
         </div>
         <div class="rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10">
           <div class="flex items-center justify-between text-xs">
-            <span class="text-slate-400">当前告警</span>
+            <span class="text-slate-400">Active Alerts</span>
             <span :class="firing.length ? 'text-rose-400' : 'text-emerald-400'">{{
-              firing.length ? `${firing.length} 条触发中` : '全部正常'
+              firing.length ? `${firing.length} firing` : 'All clear'
             }}</span>
           </div>
           <ul v-if="ov?.alerts?.length" class="mt-3 space-y-2">
@@ -353,7 +353,7 @@ const alerts7d = computed(() => ov.value?.alerts7d ?? []);
                 >● {{ a.name }}</span
               >
               <span class="ml-2 text-xs text-slate-500">{{
-                a.state === 'firing' ? '触发中' : '等待中'
+                a.state === 'firing' ? 'firing' : 'pending'
               }}</span>
               <p class="mt-0.5 text-xs text-slate-400">{{ a.summary }}</p>
             </li>
@@ -363,7 +363,7 @@ const alerts7d = computed(() => ov.value?.alerts7d ?? []);
               class="grid size-12 place-items-center rounded-full bg-emerald-400/10 text-2xl text-emerald-400"
               >✓</span
             >
-            没有触发中的告警
+            No firing alerts
           </div>
           <div class="mt-4 space-y-1.5">
             <div
@@ -386,70 +386,72 @@ const alerts7d = computed(() => ov.value?.alerts7d ?? []);
         </div>
       </div>
 
-      <!-- 第三排：发布、证书、自愈、评测 -->
+      <!-- Row 3: deploy, TLS cert, auto-heal, backups, 7d alerts, eval -->
       <div class="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-6">
         <div class="rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10">
-          <div class="text-xs text-slate-400">最近发布</div>
+          <div class="text-xs text-slate-400">Latest Deploy</div>
           <div class="mt-1 font-mono text-lg text-slate-100">{{ ov?.deploy?.sha ?? '—' }}</div>
           <div class="text-xs text-slate-500">{{ ago(ov?.deploy?.time) }} · GitOps</div>
         </div>
         <div class="rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10">
-          <div class="text-xs text-slate-400">HTTPS 证书</div>
+          <div class="text-xs text-slate-400">TLS Certificate</div>
           <div
             class="mt-1 font-mono text-lg"
             :class="(ov?.cert_days_left ?? 99) < 21 ? 'text-amber-300' : 'text-slate-100'"
           >
-            {{ fmt(ov?.cert_days_left) }} 天
+            {{ fmt(ov?.cert_days_left) }} days
           </div>
-          <div class="text-xs text-slate-500">后到期 · 自动续期</div>
+          <div class="text-xs text-slate-500">remaining · auto-renew</div>
         </div>
         <div class="rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10">
-          <div class="text-xs text-slate-400">告警自愈</div>
+          <div class="text-xs text-slate-400">Auto-Remediation</div>
           <div class="mt-1 font-mono text-lg text-slate-100">
             {{ ov?.heal.fixed ?? '—'
             }}<span class="text-sm text-slate-500"> / {{ ov?.heal.total ?? '—' }}</span>
           </div>
-          <div class="text-xs text-slate-500">已恢复 / 处理过</div>
+          <div class="text-xs text-slate-500">recovered / handled</div>
         </div>
         <div class="rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10">
-          <div class="text-xs text-slate-400">异地备份</div>
+          <div class="text-xs text-slate-400">Offsite Backups</div>
           <div class="mt-1 font-mono text-lg text-slate-100">
-            {{ ov?.backups?.length ?? '—' }} 个任务
+            {{ ov?.backups?.length ?? '—' }} jobs
           </div>
-          <div class="text-xs text-slate-500">最久的 {{ ago(oldestBackup) }}成功 · R2</div>
+          <div class="text-xs text-slate-500">oldest ok {{ ago(oldestBackup) }} · R2</div>
         </div>
         <div class="rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10">
-          <div class="text-xs text-slate-400">7 天告警</div>
+          <div class="text-xs text-slate-400">7d Alerts</div>
           <div
             class="mt-1 font-mono text-lg"
             :class="alerts7d.length ? 'text-amber-300' : 'text-emerald-400'"
           >
-            {{ alerts7d.length }} 种
+            {{ alerts7d.length }} types
           </div>
           <div class="truncate text-xs text-slate-500">
-            {{ alerts7d.length ? alerts7d.map((a) => a.name).join('、') : '一周没有告警' }}
+            {{ alerts7d.length ? alerts7d.map((a) => a.name).join(', ') : 'No alerts in 7 days' }}
           </div>
         </div>
         <div class="rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10">
-          <div class="truncate text-xs text-slate-400">Agent 故障演练评测</div>
+          <div class="truncate text-xs text-slate-400">Agent Chaos Eval</div>
           <div class="mt-1 font-mono text-lg text-slate-100">
             {{ fmt(ov?.evals?.agent?.pass_rate, 1) }}<span class="text-sm">%</span>
           </div>
           <div class="text-xs text-slate-500">
-            通过率 · {{ ov?.evals?.agent?.cases ?? '—' }} 题 · {{ ago(ov?.evals?.agent?.ts) }}
+            pass rate · {{ ov?.evals?.agent?.cases ?? '—' }} cases · {{ ago(ov?.evals?.agent?.ts) }}
           </div>
         </div>
       </div>
 
-      <!-- 第四排：外部拨测 -->
+      <!-- Row 4: Synthetic external probes -->
       <div
         v-if="ov?.probes?.length"
         class="mt-3 rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10"
       >
         <div class="flex flex-wrap items-baseline justify-between gap-2">
-          <div class="text-xs text-slate-400">外部拨测 · 每分钟从服务器往外探测一次</div>
+          <div class="text-xs text-slate-400">
+            Synthetic Probes · Outbound checks every minute from cluster
+          </div>
           <div class="text-xs text-slate-500">
-            {{ ov.probes.filter((p) => p.ok).length }}/{{ ov.probes.length }} 正常
+            {{ ov.probes.filter((p) => p.ok).length }}/{{ ov.probes.length }} healthy
           </div>
         </div>
         <div v-for="g in PROBE_GROUPS" :key="g.key" class="mt-3">
@@ -464,7 +466,9 @@ const alerts7d = computed(() => ov.value?.alerts7d ?? []);
                   ? 'bg-emerald-400/10 text-emerald-200 ring-emerald-400/30'
                   : 'bg-rose-500/15 text-rose-200 ring-rose-400/50'
               "
-              :title="p.cert_days != null && g.key === 'own' ? `证书还剩 ${p.cert_days} 天` : ''"
+              :title="
+                p.cert_days != null && g.key === 'own' ? `Cert expires in ${p.cert_days}d` : ''
+              "
             >
               <span
                 class="h-1.5 w-1.5 rounded-full"

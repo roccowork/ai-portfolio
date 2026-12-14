@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// 运维 Agent 控制台：访客提问，后端的 Agent 用只读工具查本站真实的服务器。
-// 走 /api/ai/opsagent/stream（Server-Sent Events）：思考、调用工具、程序核对、结论一步步实时显示
+// Ops Agent console: visitors ask questions and the backend agent inspects this live server via read-only tools.
+// Streams over /api/ai/opsagent/stream (Server-Sent Events): reasoning, tool calls, verification, and final answer.
 import { nextTick, ref } from 'vue';
 import type { Meta } from '../lib/ai';
 
@@ -13,27 +13,27 @@ interface Line {
 }
 
 const TOOL_NAMES: Record<string, string> = {
-  list_alerts: '查看告警',
-  cluster_overview: '查看服务器概况',
-  list_pods: '查看服务运行状态',
-  pod_events: '查看最近的事件',
-  promql: '查询监控指标',
-  pod_logs: '查看日志',
-  search_runbook: '查运维手册',
+  list_alerts: 'List active alerts',
+  cluster_overview: 'Inspect cluster overview',
+  list_pods: 'Check pod status',
+  pod_events: 'Fetch recent pod events',
+  promql: 'Query Prometheus metrics',
+  pod_logs: 'Read pod logs',
+  search_runbook: 'Search ops runbook',
 };
 
 const examples = [
-  '服务器现在健康吗？',
-  '最近有什么告警？',
-  '哪个服务最占内存？',
-  '网站最近一小时的访问量和错误率怎么样？',
-  '网站出问题了怎么回滚？',
+  'Is the server healthy right now?',
+  'Any recent alerts?',
+  'Which service uses the most memory?',
+  'How are traffic and error rate over the last hour?',
+  'How do I roll back a bad release?',
 ];
 const question = ref('');
 const busy = ref(false);
 const error = ref('');
 const answer = ref('');
-const shown = ref(''); // 打字机效果：结论逐字出现
+const shown = ref(''); // Typewriter effect for final conclusion
 const meta = ref<Meta | null>(null);
 const lines = ref<Line[]>([]);
 const started = ref(0);
@@ -71,8 +71,8 @@ function onEvent(e: AgentEvent) {
       kind: 'thinking',
       text:
         e.round === 1
-          ? '正在理解问题，决定先查什么'
-          : `第 ${e.round} 轮：根据查到的结果，决定下一步`,
+          ? 'Analyzing question and planning first inspection'
+          : `Round ${e.round}: reviewing tool outputs and choosing next step`,
     });
   } else if (e.type === 'tool') {
     lines.value = lines.value.filter((l) => l.kind !== 'thinking');
@@ -89,21 +89,21 @@ function onEvent(e: AgentEvent) {
       });
   } else if (e.type === 'check') {
     lines.value = lines.value.filter((l) => l.kind !== 'thinking');
-    lines.value.push({ kind: 'check', text: '程序核对', detail: e.detail });
+    lines.value.push({ kind: 'check', text: 'Verification', detail: e.detail });
   } else if (e.type === 'answer') {
     lines.value = lines.value.filter((l) => l.kind !== 'thinking');
-    answer.value = String(e.answer).replace(/\*\*|`/g, ''); // 模型偶尔带 Markdown 符号，按纯文本显示
+    answer.value = String(e.answer).replace(/\*\*|`/g, ''); // Strip occasional Markdown markers for plain-text rendering
     meta.value = e.meta ?? null;
     type();
   } else if (e.type === 'error') {
-    error.value = e.detail ?? '出错了';
+    error.value = e.detail ?? 'Something went wrong';
   }
   scroll();
 }
 
 function type() {
   const full = answer.value;
-  const step = Math.max(1, Math.ceil(full.length / 120)); // 最多约 2.5 秒打完
+  const step = Math.max(1, Math.ceil(full.length / 120)); // Finish typing within ~2.5s
   let i = 0;
   const t = window.setInterval(() => {
     i = Math.min(full.length, i + step);
@@ -137,14 +137,14 @@ async function ask(q = question.value) {
       try {
         detail = (await r.json()).detail;
       } catch {
-        // 不是 JSON
+        // Not JSON
       }
       throw new Error(
         typeof detail === 'string' && detail
           ? detail
           : r.status === 429
-            ? '请求太频繁，请稍后再试'
-            : `服务暂时不可用（${r.status}）`,
+            ? 'Too many requests—please try again later'
+            : `Service temporarily unavailable (${r.status})`,
       );
     }
     const reader = r.body.getReader();
@@ -162,7 +162,7 @@ async function ask(q = question.value) {
         if (data) onEvent(JSON.parse(data.slice(6)) as AgentEvent);
       }
     }
-    if (!answer.value && !error.value) error.value = '连接中断了，请再试一次';
+    if (!answer.value && !error.value) error.value = 'Connection interrupted. Please try again.';
   } catch (e) {
     error.value = (e as Error).message;
   } finally {
@@ -174,7 +174,7 @@ async function ask(q = question.value) {
 
 <template>
   <div class="overflow-hidden rounded-2xl bg-slate-900/80 ring-1 ring-white/10">
-    <!-- 标题栏 -->
+    <!-- Title bar -->
     <div
       class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-white/10 px-4 py-3 text-xs"
     >
@@ -187,18 +187,18 @@ async function ask(q = question.value) {
         ops-agent@k3s
       </span>
       <span class="font-mono text-slate-500">
-        <template v-if="busy">排查中 {{ elapsed.toFixed(1) }}s</template>
+        <template v-if="busy">Investigating {{ elapsed.toFixed(1) }}s</template>
         <template v-else-if="meta"
           >{{ meta.model }} · {{ meta.tokens_in + meta.tokens_out }} tokens · ¥{{
             meta.cost.toFixed(4)
           }}
           · {{ meta.seconds.toFixed(1) }}s</template
         >
-        <template v-else>只读 · 每人每天 10 次</template>
+        <template v-else>Read-only · 10 queries/day</template>
       </span>
     </div>
 
-    <!-- 输入 -->
+    <!-- Input -->
     <form class="flex flex-col gap-2 p-4 sm:flex-row" @submit.prevent="ask()">
       <div
         class="flex flex-1 items-center gap-2 rounded-xl bg-black/40 px-3 ring-1 ring-white/10 focus-within:ring-emerald-400/60"
@@ -207,7 +207,7 @@ async function ask(q = question.value) {
         <input
           v-model="question"
           maxlength="200"
-          placeholder="问它关于这台服务器的任何问题……"
+          placeholder="Ask anything about this live server..."
           class="w-full bg-transparent py-3 text-slate-100 placeholder:text-slate-500 outline-none"
         />
       </div>
@@ -216,7 +216,7 @@ async function ask(q = question.value) {
         :disabled="busy || question.trim().length < 2"
         class="rounded-xl bg-emerald-500 px-6 py-3 font-medium text-slate-950 transition hover:bg-emerald-400 disabled:opacity-40"
       >
-        {{ busy ? '排查中……' : '开始排查' }}
+        {{ busy ? 'Investigating...' : 'Investigate' }}
       </button>
     </form>
     <div class="flex flex-wrap gap-2 px-4 pb-4">
@@ -232,7 +232,7 @@ async function ask(q = question.value) {
       </button>
     </div>
 
-    <!-- 实时排查过程 + 结论 -->
+    <!-- Live investigation stream + conclusion -->
     <div
       v-if="lines.length || answer || error"
       ref="log"
@@ -246,7 +246,14 @@ async function ask(q = question.value) {
               class="inline-block size-3 animate-spin rounded-full border-2 border-emerald-400 border-t-transparent"
             ></span>
             <span v-else-if="l.kind === 'check'" class="text-amber-300">!</span>
-            <span v-else-if="l.detail?.startsWith('被程序拦下')" class="text-rose-400">✕</span>
+            <span
+              v-else-if="
+                l.detail?.startsWith('Blocked') ||
+                l.detail?.startsWith('\u88ab\u7a0b\u5e8f\u62e6\u4e0b')
+              "
+              class="text-rose-400"
+              >✕</span
+            >
             <span v-else class="text-emerald-400">✓</span>
           </span>
           <span class="min-w-0">
@@ -271,7 +278,7 @@ async function ask(q = question.value) {
         v-if="answer"
         class="mt-4 rounded-xl bg-emerald-400/5 p-4 font-sans ring-1 ring-emerald-400/20"
       >
-        <p class="text-xs font-semibold tracking-widest text-emerald-300">结论</p>
+        <p class="text-xs font-semibold tracking-widest text-emerald-300">CONCLUSION</p>
         <p class="mt-2 leading-relaxed whitespace-pre-wrap text-slate-100">
           {{ shown }}<span v-if="shown.length < answer.length" class="animate-pulse">▍</span>
         </p>

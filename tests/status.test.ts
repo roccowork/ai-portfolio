@@ -24,18 +24,18 @@ const full: Status = {
 };
 
 describe('ago', () => {
-  it('按分钟、小时、天显示', () => {
-    expect(ago('2026-10-24T07:59:40Z', now)).toBe('刚刚');
-    expect(ago('2026-10-24T07:55:00Z', now)).toBe('5 分钟前');
-    expect(ago('2026-10-24T05:00:00Z', now)).toBe('3 小时前');
-    expect(ago('2026-10-20T08:00:00Z', now)).toBe('4 天前');
-    expect(ago(null, now)).toBe('未知');
-    expect(ago('坏数据', now)).toBe('未知');
+  it('formats minutes, hours, and days', () => {
+    expect(ago('2026-10-24T07:59:40Z', now)).toBe('just now');
+    expect(ago('2026-10-24T07:55:00Z', now)).toBe('5m ago');
+    expect(ago('2026-10-24T05:00:00Z', now)).toBe('3h ago');
+    expect(ago('2026-10-20T08:00:00Z', now)).toBe('4d ago');
+    expect(ago(null, now)).toBe('unknown');
+    expect(ago('invalid', now)).toBe('unknown');
   });
 });
 
 describe('isStale', () => {
-  it('超过 1 小时算过期，缺失或无法解析也算', () => {
+  it('flags timestamps older than 1h or invalid', () => {
     expect(isStale('2026-10-24T07:30:00Z', now)).toBe(false);
     expect(isStale('2026-10-24T06:30:00Z', now)).toBe(true);
     expect(isStale(null, now)).toBe(true);
@@ -43,12 +43,12 @@ describe('isStale', () => {
 });
 
 describe('summarize', () => {
-  it('汇总各项', () => {
+  it('summarizes all available telemetry fields', () => {
     expect(summarize(full, now)).toBe(
-      '最近发布 3 小时前（abc1234） · 7 天可用率 99.98% · 备份 1/2 正常 · 证书最少剩 45 天 · 7 天无告警 · 数据更新于 5 分钟前',
+      'Last deploy 3h ago (abc1234) · 7d uptime 99.98% · Backups 1/2 OK · Min TLS cert 45d left · 0 alerts (7d) · Updated 5m ago',
     );
   });
-  it('查询失败的项直接跳过', () => {
+  it('skips unavailable fields cleanly', () => {
     const s: Status = {
       ...full,
       deploys: null,
@@ -57,6 +57,6 @@ describe('summarize', () => {
       certs: null,
       alerts7d: null,
     };
-    expect(summarize(s, now)).toBe('数据更新于 5 分钟前');
+    expect(summarize(s, now)).toBe('Updated 5m ago');
   });
 });

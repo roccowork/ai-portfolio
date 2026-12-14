@@ -1,6 +1,4 @@
 <script setup lang="ts">
-// AI 助手：右下角的对话窗口。回答依据 ai/knowledge/ 下的作品资料（/api/ai/ask，RAG），
-// 访客留言后提交到 /api/ai/lead，后台推送到我的 Telegram。
 import { nextTick, onMounted, ref } from 'vue';
 import { postJSON } from '../lib/ai';
 
@@ -15,14 +13,18 @@ const msgs = ref<Msg[]>([
   {
     role: 'assistant',
     content:
-      '你好，我是小晓，这个作品集的 AI 助手，回答依据本站的作品资料。可以问我做过哪些项目、用了什么技术、某个设计为什么这样做。',
+      'Hi! I am the site assistant for LiuXD Infra. Ask me about the Kubernetes GitOps setup, Web3 RPC Observatory, AWS VPC Terraform Planner, or leave a message for hiring inquiries.',
   },
 ]);
 const input = ref('');
 const busy = ref(false);
 const error = ref('');
 const list = ref<HTMLElement | null>(null);
-const quick = ['有哪些代表作？', '运维 Agent 怎么保证安全？', '用到了哪些技术栈？'];
+const quick = [
+  'How does the GitOps pipeline work?',
+  'How is the Ops Agent secured?',
+  'What is the core cloud stack?',
+];
 
 const lead = ref({ name: '', contact: '', company: '', need: '' });
 
@@ -49,7 +51,6 @@ async function send(text = input.value) {
   if (!q || busy.value) return;
   error.value = '';
   input.value = '';
-  // 只带最近几轮对话，控制费用；第一条欢迎语不带
   const history = msgs.value.slice(1).slice(-6);
   msgs.value.push({ role: 'user', content: q });
   busy.value = true;
@@ -71,14 +72,14 @@ async function send(text = input.value) {
 async function submitLead() {
   error.value = '';
   if (!lead.value.contact.trim() || !lead.value.need.trim()) {
-    error.value = '请填写联系方式和留言';
+    error.value = 'Please fill in your contact info and message.';
     return;
   }
   busy.value = true;
   try {
     const chat = msgs.value
       .slice(1)
-      .map((m) => `${m.role === 'user' ? '访客' : 'AI'}：${m.content}`)
+      .map((m) => `${m.role === 'user' ? 'Visitor' : 'Assistant'}: ${m.content}`)
       .join('\n')
       .slice(-3000);
     await postJSON('/api/ai/lead', { ...lead.value, chat });
@@ -102,22 +103,22 @@ const field =
     >
       <div class="flex items-center gap-3 bg-slate-950 px-4 py-3 text-white">
         <img
-          src="/favicon.svg?v=4"
+          src="/favicon.svg?v=5"
           alt=""
           width="32"
           height="32"
-          class="size-8 ring-1 ring-white/20 rounded-lg"
+          class="size-8 rounded-lg ring-1 ring-white/20"
         />
         <div class="leading-tight">
-          <p class="text-sm font-semibold">小晓 · 作品集 AI 助手</p>
+          <p class="text-sm font-semibold">Infra Assistant</p>
           <p class="flex items-center gap-1.5 text-xs text-slate-400">
-            <span class="size-1.5 rounded-full bg-emerald-400"></span>在线 · 通常几秒内回复
+            <span class="size-1.5 rounded-full bg-emerald-400"></span>Online · Replies in seconds
           </p>
         </div>
         <button
           type="button"
           class="ml-auto text-xl text-slate-400 hover:text-white"
-          aria-label="关闭"
+          aria-label="Close"
           @click="open = false"
         >
           ×
@@ -142,7 +143,7 @@ const field =
               {{ m.content }}
             </p>
           </div>
-          <p v-if="busy" class="text-xs text-slate-400">正在思考……</p>
+          <p v-if="busy" class="text-xs text-slate-400">Thinking...</p>
           <div v-if="msgs.length === 1" class="flex flex-wrap gap-2 pt-1">
             <button
               v-for="q in quick"
@@ -161,7 +162,7 @@ const field =
           class="mx-4 mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100"
           @click="view = 'lead'"
         >
-          招聘或交流？给我留言 →
+          Hiring or want to connect? Leave a message →
         </button>
         <form class="flex gap-2 p-4" @submit.prevent="send()">
           <input
@@ -169,14 +170,14 @@ const field =
             :class="field"
             class="mt-0"
             maxlength="300"
-            placeholder="输入你的问题……"
+            placeholder="Ask a question..."
           />
           <button
             type="submit"
             :disabled="busy || !input.trim()"
             class="shrink-0 rounded-lg bg-slate-900 px-4 text-sm font-medium text-white disabled:opacity-40"
           >
-            发送
+            Send
           </button>
         </form>
       </template>
@@ -186,32 +187,32 @@ const field =
         class="flex-1 space-y-3 overflow-y-auto p-5"
         @submit.prevent="submitLead"
       >
-        <p class="text-sm text-slate-600">留下联系方式和留言，我会尽快回复。</p>
+        <p class="text-sm text-slate-600">Leave your contact details and I will reply shortly.</p>
         <label class="block text-xs font-medium text-slate-700">
-          称呼
-          <input v-model="lead.name" :class="field" maxlength="40" placeholder="如：王女士" />
+          Name
+          <input v-model="lead.name" :class="field" maxlength="40" placeholder="e.g. Alex" />
         </label>
         <label class="block text-xs font-medium text-slate-700">
-          联系方式 <span class="text-red-500">*</span>
+          Contact <span class="text-red-500">*</span>
           <input
             v-model="lead.contact"
             :class="field"
             maxlength="80"
-            placeholder="微信号 / 手机 / 邮箱"
+            placeholder="Email / LinkedIn / Telegram"
           />
         </label>
         <label class="block text-xs font-medium text-slate-700">
-          公司
-          <input v-model="lead.company" :class="field" maxlength="80" placeholder="选填" />
+          Company
+          <input v-model="lead.company" :class="field" maxlength="80" placeholder="Optional" />
         </label>
         <label class="block text-xs font-medium text-slate-700">
-          留言 <span class="text-red-500">*</span>
+          Message <span class="text-red-500">*</span>
           <textarea
             v-model="lead.need"
             :class="field"
             rows="3"
             maxlength="1000"
-            placeholder="如：我们在招 AI 应用开发工程师，想约个时间聊聊"
+            placeholder="e.g. Hiring for a remote Cloud Infrastructure Engineer role"
           />
         </label>
         <p v-if="error" class="text-xs text-red-600">{{ error }}</p>
@@ -221,25 +222,25 @@ const field =
             class="rounded-lg px-4 py-2 text-sm text-slate-600 ring-1 ring-slate-300"
             @click="view = 'chat'"
           >
-            返回对话
+            Back
           </button>
           <button
             type="submit"
             :disabled="busy"
             class="flex-1 rounded-lg bg-slate-900 py-2 text-sm font-medium text-white disabled:opacity-40"
           >
-            {{ busy ? '提交中……' : '提交' }}
+            {{ busy ? 'Sending...' : 'Submit' }}
           </button>
         </div>
-        <p class="text-xs text-slate-400">信息只用于回复你，不会提供给第三方。</p>
+        <p class="text-xs text-slate-400">Your info is used strictly to reply and never shared.</p>
       </form>
 
       <div v-else class="flex flex-1 flex-col items-center justify-center p-8 text-center">
         <p class="text-3xl">✓</p>
-        <p class="mt-3 font-semibold text-slate-900">已收到，谢谢！</p>
-        <p class="mt-2 text-sm text-slate-600">我会尽快回复。在这之前，还可以继续问 AI 助手。</p>
+        <p class="mt-3 font-semibold text-slate-900">Message received!</p>
+        <p class="mt-2 text-sm text-slate-600">Thanks for reaching out—I will reply soon.</p>
         <button type="button" class="mt-6 text-sm text-slate-900 underline" @click="view = 'chat'">
-          继续对话
+          Back to Chat
         </button>
       </div>
     </div>
@@ -254,7 +255,7 @@ const field =
         class="grid size-7 place-items-center rounded-full bg-amber-400 text-xs font-bold text-slate-950"
         >AI</span
       >
-      问 AI 助手
+      Ask / Contact
     </button>
   </div>
 </template>

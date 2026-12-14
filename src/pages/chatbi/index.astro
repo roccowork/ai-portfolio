@@ -5,17 +5,21 @@ import { BRAND } from '../../lib/site';
 ---
 
 <Base
-  title={`ChatBI：一句话查数据 · ${BRAND.name}`}
-  description="用一句中文问本站自己的真实运行数据：AI 调用和费用、告警自愈、评测分数、访问量。AI 写 SQL、程序在只读受限的连接上执行、画图并解读。"
+  title={`ChatBI: Natural Language to SQL · ${BRAND.name}`}
+  description="Query this site's live operational telemetry in plain language: LLM calls and spend, auto-remediation history, RAG eval scores, and traffic. The AI writes SQL, executes it on a read-only connection, charts the output, and summarizes findings."
 >
   <section class="bg-slate-950 py-16 text-white">
     <div class="mx-auto max-w-5xl px-5">
-      <p class="text-sm font-semibold tracking-widest text-amber-300">在线体验 · ChatBI</p>
-      <h1 class="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">用一句话查数据</h1>
+      <p class="text-sm font-semibold tracking-widest text-amber-300">LIVE DEMO · CHATBI</p>
+      <h1 class="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
+        Query Live Telemetry in Plain Language
+      </h1>
       <p class="mt-4 max-w-2xl leading-relaxed text-slate-300">
-        直接问「哪个 AI 功能花钱最多」，AI 写查询、出图、给结论。查的是
-        <b class="text-white">本站自己的真实运行数据</b>：AI 调用和费用、告警自愈记录、RAG
-        评测分数、每天的访问量和发布记录，每 10 分钟更新一次。
+        Ask something like "Which AI feature costs the most?"—the model generates SQL, renders a
+        chart, and summarizes the findings. Backed by
+        <b class="text-white">this site's live operational data</b>: LLM usage &amp; spend,
+        auto-remediation incidents, RAG eval scores, daily traffic, and deployment logs, refreshed
+        every 10 minutes.
       </p>
     </div>
   </section>
@@ -28,32 +32,38 @@ import { BRAND } from '../../lib/site';
 
   <section class="py-16">
     <div class="mx-auto max-w-4xl px-5 text-slate-600">
-      <h2 class="text-2xl font-bold tracking-tight text-slate-900">怎么做的</h2>
+      <h2 class="text-2xl font-bold tracking-tight text-slate-900">How It Works</h2>
       <ol class="mt-6 list-inside list-decimal space-y-2 leading-relaxed">
         <li>
-          <b class="text-slate-900">告诉 AI 口径：</b>
-          提示词里写明有哪些表、每列什么意思、「费用」「自愈成功率」怎么算，以及「今天」「本周」对应的真实日期（语义层）。口径统一写死，避免每次问出不一样的数
+          <b class="text-slate-900">Semantic Layer:</b>
+          The system prompt defines available tables, column meanings, exact metric formulas
+          ("cost", "remediation success rate"), and concrete date anchors for "today" and "this
+          week"—preventing inconsistent numbers across queries.
         </li>
         <li>
-          <b class="text-slate-900">AI 写 SQL：</b>按固定格式输出 SQL
-          和画图方式；执行报错时把报错交给 AI 改一次
+          <b class="text-slate-900">SQL Generation:</b>
+          Outputs SQL and chart config in a strict schema; if execution fails, the error message is
+          fed back to the model for one self-correction attempt.
         </li>
         <li>
-          <b class="text-slate-900">程序管安全：</b>
-          数据库只读打开，只放行查询语句，增删改、改配置一律拒绝；一次最多返回 200 行，超过 2
-          秒自动中断。这些靠程序保证，不靠提示词
+          <b class="text-slate-900">Code-Enforced Safety:</b>
+          Database opens in read-only mode, permitting only SELECT queries and rejecting all writes
+          or config changes. Results are capped at 200 rows with a 2-second timeout—enforced in
+          code, never left to prompts.
         </li>
         <li>
-          <b class="text-slate-900">权限在数据层：</b>每 10 分钟从费用账本、自愈记录、Prometheus
-          生成一份只含统计表的快照，访客留言、联系方式、访客标识不复制进来，SQL
-          怎么写都查不到。切换身份问同一个问题试试
+          <b class="text-slate-900">Data-Layer Isolation:</b>
+          Every 10 minutes, a snapshot containing only aggregated metrics is built from the cost
+          ledger, incident logs, and Prometheus. Visitor messages, contact info, and identifiers are
+          never copied in—making PII unreachable by any SQL.
         </li>
         <li>
-          <b class="text-slate-900">解读：</b>查询结果再交给 AI，用一两句话给出结论和关键数字；SQL
-          可以展开核对
+          <b class="text-slate-900">Interpretation:</b>
+          Query results are passed back to the model for a concise takeaway with key figures; the
+          generated SQL is always visible for verification.
         </li>
       </ol>
-      <p class="mt-6 text-sm">每人每天可以查 20 次。</p>
+      <p class="mt-6 text-sm">Rate limit: 20 queries per visitor per day.</p>
     </div>
   </section>
 </Base>

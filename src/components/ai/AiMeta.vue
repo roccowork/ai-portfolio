@@ -5,9 +5,11 @@ defineProps<{ meta: Meta }>();
 </script>
 
 <template>
-  <!-- 每次调用都把模型、token、费用和耗时摆出来：LLMOps 的第一步就是看得见成本 -->
+  <!-- Surface model, tokens, cost, and latency on every call: cost visibility is step one of LLMOps -->
   <p class="mt-4 border-t border-slate-200 pt-3 font-mono text-xs text-slate-500">
-    模型 {{ meta.model }} · 输入 {{ meta.tokens_in }} / 输出 {{ meta.tokens_out }} tokens · 约
-    {{ (meta.cost * 100).toFixed(3) }} 分钱 · {{ meta.seconds }} 秒
+    Model {{ meta.model }} · {{ meta.tokens_in }} in / {{ meta.tokens_out }} out tokens · ~¥{{
+      meta.cost.toFixed(5)
+    }}
+    · {{ meta.seconds }}s
   </p>
 </template>

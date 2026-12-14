@@ -20,12 +20,13 @@ configMapGenerator:
     files:
       - scripts/weekly-report.mjs
       - scripts/telegram.mjs
-  # 每日运维英语，同样复用发送函数
+  # 每日 Cloud Infra 面试英语，同样复用发送函数
   - name: daily-english
     namespace: monitoring
     files:
       - scripts/daily-english.mjs
       - scripts/words.json
+      - scripts/scenarios.json
       - scripts/telegram.mjs
   # R2 用量报告，同样复用发送函数
   - name: r2-usage

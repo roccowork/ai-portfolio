@@ -1,0 +1,122 @@
+[
+  {
+    "topic": "AWS Networking",
+    "question": "A Pod in a private subnet cannot connect to RDS. How do you troubleshoot?",
+    "answer": "First, I verify DNS resolution and check if the RDS endpoint resolves to the expected private IP. Second, I inspect the Security Groups, NACLs, and Route Tables between the private subnet and DB subnet. Finally, I test TCP connectivity on port 5432/3306 from the pod and inspect IAM or DB credentials.",
+    "zh": "排障链路：DNS 解析 -> 安全组/NACL/路由表 -> 端口连通性(nc/telnet) -> IAM/数据库凭证"
+  },
+  {
+    "topic": "Load Balancing",
+    "question": "Users see 502 Bad Gateway and 504 Gateway Timeout from an AWS ALB. What is the difference?",
+    "answer": "A 502 usually means the ALB received a malformed response or the backend crashed and reset the connection. A 504 means the backend did not respond before the ALB idle timeout expired. I check target group health, backend logs, and compare ALB idle timeout against the application keep-alive timeout.",
+    "zh": "核心区别：502=后端异常响应或连接重置；504=后端超时未回。查 Target Group 健康检查、后端日志和超时配置"
+  },
+  {
+    "topic": "Terraform State",
+    "question": "A teammate's CI job crashed and left the Terraform remote state locked. How do you fix it safely?",
+    "answer": "First, I confirm no other CI pipeline or engineer is actively running apply against that workspace. Then I verify the Lock ID from the error output and run terraform force-unlock with that specific ID. Afterward, I run terraform plan to ensure there is no partial drift.",
+    "zh": "安全流程：确认无并发 apply -> 核对 Lock ID -> terraform force-unlock -> 跑 plan 检查半成品漂移"
+  },
+  {
+    "topic": "FinOps & NAT",
+    "question": "Our AWS NAT Gateway bill spiked unexpectedly. How do you investigate and reduce it?",
+    "answer": "I enable VPC Flow Logs and inspect Cost Explorer to identify top talkers sending traffic through the NAT Gateway. Common culprits are S3 or ECR image pulls, which I eliminate by adding free Gateway VPC Endpoints for S3 and DynamoDB. For non-production environments, I also consolidate multi-AZ NAT Gateways into a single NAT.",
+    "zh": "降本抓手：VPC Flow Logs 查大流量源 -> 加免费 S3/DynamoDB Gateway Endpoint -> 非生产合并单 NAT"
+  },
+  {
+    "topic": "Linux Triage",
+    "question": "A Linux server has very high load average, but CPU usage is under 15%. What is happening?",
+    "answer": "High load with low CPU usually indicates processes stuck in uninterruptible sleep (D state), typically caused by disk I/O bottlenecks or hung NFS mounts. I run vmstat and iostat -xz to check iowait and disk queue depth, then use iotop or ps aux to pinpoint the blocked processes.",
+    "zh": "经典考点：Load 高 CPU 低 = 大量 D 状态进程在等磁盘 IO 或挂载卡死。用 vmstat / iostat -xz / iotop 定位"
+  },
+  {
+    "topic": "Kubernetes Pods",
+    "question": "How do you diagnose a Kubernetes Pod stuck in CrashLoopBackOff?",
+    "answer": "I start with kubectl describe pod to inspect the exit code and recent events, such as OOMKilled (exit 137) or failed liveness probes. Next, I pull logs from the previous terminated container using kubectl logs --previous. Based on the root cause, I adjust memory limits, fix missing env vars, or tune probe delays.",
+    "zh": "排障顺序：describe 看退出码(137=OOM)与事件 -> logs --previous 看崩溃前日志 -> 调内存/探针/配置"
+  },
+  {
+    "topic": "Kubernetes Scheduling",
+    "question": "A newly deployed Pod stays in Pending state. What are the top causes?",
+    "answer": "I run kubectl describe pod to read the scheduler events at the bottom. Usually it is insufficient CPU or memory on worker nodes, a nodeSelector or taint mismatch, or an unbound PersistentVolumeClaim. Depending on the event, I scale the node group, adjust requests, or fix the StorageClass.",
+    "zh": "常见原因：节点资源不足、taint/nodeSelector 不匹配、PVC 未绑定。直接看 describe 最底部 Events"
+  },
+  {
+    "topic": "IAM Security",
+    "question": "How do you enforce least privilege for GitHub Actions deploying to AWS?",
+    "answer": "I never store long-lived AWS access keys in GitHub Secrets. Instead, I configure an AWS OIDC identity provider and an IAM Role restricted to a specific repository and branch. The role receives temporary credentials scoped strictly to the required resources and expires automatically after the job finishes.",
+    "zh": "最佳实践：严禁长期 AK/SK -> 配 GitHub OIDC + 限定仓库/分支的 IAM Role -> 短期临时凭证"
+  },
+  {
+    "topic": "Terraform Drift",
+    "question": "Someone manually edited a Security Group in the AWS Console. How do you detect and handle drift?",
+    "answer": "We run a scheduled CI job with terraform plan -detailed-exitcode to alert us whenever exit code 2 indicates drift. Once detected, I check CloudTrail to see who changed it and why. If it was an emergency hotfix, I codify it in Git via PR; otherwise, I apply Terraform to revert the manual change.",
+    "zh": "漂移治理：定时 plan -detailed-exitcode 告警 -> 查 CloudTrail 问明原因 -> 合理则补进代码，否则 apply 回滚"
+  },
+  {
+    "topic": "Web3 Infrastructure",
+    "question": "A blockchain RPC node returns HTTP 200, yet users see stale balances. What went wrong?",
+    "answer": "An HTTP 200 only proves the RPC server is listening, not that the node is synced to the chain head. I query eth_blockNumber or getSlot and compare it against reference peers to measure Sync Lag. If the node is falling behind, I check disk IOPS, peer count, and client memory pressure.",
+    "zh": "Web3 必考：HTTP 200 可能是假活节点。查区块高度差(Sync Lag) -> 排查 NVMe 磁盘 IOPS、Peer 数与内存"
+  },
+  {
+    "topic": "Zero-Trust Access",
+    "question": "How do you secure internal dashboards like Argo CD and Grafana on a cloud server?",
+    "answer": "I remove their public Ingress routes completely so external scanners receive a 404 or connection drop. Engineers access them strictly over an encrypted SSH tunnel, Tailscale, or WireGuard VPN. This eliminates the public attack surface while keeping operational access simple.",
+    "zh": "零公网暴露：关掉管理面公网 Ingress -> 改走 SSH Tunnel / Tailscale / WireGuard 内网访问"
+  },
+  {
+    "topic": "GitOps & Rollback",
+    "question": "A production release caused elevated 5xx errors in Kubernetes. How do you stop the bleeding?",
+    "answer": "First, I prioritize recovery over deep debugging by reverting the deployment commit in Git so Argo CD automatically rolls back to the last known good image. Once error rates drop back to baseline, I inspect the failed pod logs and Prometheus metrics to identify the root cause before re-deploying.",
+    "zh": "止血原则：先恢复再查因。git revert 触发 Argo CD 秒级回滚 -> 指标恢复后再查日志写 Postmortem"
+  },
+  {
+    "topic": "DNS & TLS",
+    "question": "A site works on Chrome desktop, but mobile clients and curl fail with SSL certificate errors. Why?",
+    "answer": "This is almost always a missing intermediate CA certificate in the server TLS chain—desktop browsers cache intermediates, while curl and mobile devices do not. I verify the full chain using openssl s_client -showcerts and configure the ingress or proxy to serve the fullchain.pem bundle.",
+    "zh": "高频坑：缺中间证书。桌面浏览器有缓存能凑合开，curl/移动端必报错。用 openssl s_client 验链并换 fullchain"
+  },
+  {
+    "topic": "Alert Hygiene",
+    "question": "How do you prevent alert fatigue and alert storms in Prometheus?",
+    "answer": "I tune the for duration on alert rules so transient network blips do not page on-call engineers. I also configure Alertmanager inhibition rules—for example, suppressing downstream node alerts when the upstream gateway is degraded. Finally, I route non-urgent warnings to dashboards instead of waking people up.",
+    "zh": "告警降噪三板斧：加合理 for 等待窗过滤抖动 + Alertmanager 依赖抑制防雪崩 + 非紧急告警不吵人"
+  },
+  {
+    "topic": "Backup & DR",
+    "question": "How do you prove your backups will actually work during a real disaster?",
+    "answer": "An untested backup is not a backup. I automate encrypted daily snapshots to off-site object storage like S3 or R2, monitor backup age with Prometheus alerts, and run periodic restore drills on a clean instance to verify RPO, RTO, and data integrity.",
+    "zh": "灾备铁律：没演练过的备份等于没备份。加密异地存储 + 监控备份时效 + 定期干净机器恢复演练"
+  },
+  {
+    "topic": "Container Optimization",
+    "question": "Our Docker image is 1.2GB and slow to pull on EKS nodes. How do you optimize it?",
+    "answer": "I switch to multi-stage builds so compilers and build dependencies stay out of the final runtime image. I use slim or distroless base images, order Dockerfile layers so dependency caches are reused, and run the container as a non-root user for better security.",
+    "zh": "镜像瘦身：多阶段构建剥离编译工具 -> 换 slim/distroless 基础镜像 -> 优化层缓存 + 非 root 运行"
+  },
+  {
+    "topic": "Multi-AZ Design",
+    "question": "How would you design a highly available web application architecture on AWS?",
+    "answer": "I span the VPC across at least two Availability Zones with public subnets for the ALB and NAT Gateways, private app subnets for Auto Scaling EC2 or EKS nodes, and isolated DB subnets for Multi-AZ RDS. Static assets sit in S3 behind CloudFront, and secrets live in AWS Secrets Manager.",
+    "zh": "标准高可用模板：Multi-AZ VPC（公网 ALB/NAT + 私网 ASG/EKS + 隔离层 Multi-AZ RDS）+ CloudFront/S3 + Secrets Manager"
+  },
+  {
+    "topic": "Firewall & K8s",
+    "question": "Why can external traffic still reach a Kubernetes NodePort even when UFW blocks it?",
+    "answer": "Because kube-proxy inserts iptables NAT rules in the PREROUTING chain, which execute before UFW's INPUT filter rules. To properly restrict NodePort exposure, I lock down ingress at the cloud Security Group or network firewall layer in front of the host.",
+    "zh": "底层网络原理：kube-proxy 的 PREROUTING NAT 链排在 UFW 之前，必须在外层云安全组/硬件防火墙拦截"
+  },
+  {
+    "topic": "Kubernetes Storage",
+    "question": "Why did a Kubernetes ConfigMap update fail with metadata.annotations too long?",
+    "answer": "kubectl apply stores the entire manifest inside the last-applied-configuration annotation, which has a hard 256KB limit. I fix this by splitting large ConfigMaps into smaller chunks mounted via a projected volume, and adding a CI size test to block oversized manifests before merge.",
+    "zh": "真实事故复盘：kubectl apply 注解上限 256KB -> 拆分多个 ConfigMap 用 projected 卷挂载 + CI 大小门禁"
+  },
+  {
+    "topic": "Incident Postmortem",
+    "question": "Tell me about a production incident you handled and what you changed afterward.",
+    "answer": "I structure my postmortem around four points: customer impact, timeline, root cause, and blameless prevention. After stopping the bleeding, I never rely on human memory alone—I turn the lesson into an automated CI check, a Prometheus alert rule, or an updated runbook.",
+    "zh": "英文复盘万能公式：影响面 -> 时间线 -> 根因 -> 无指责防复发（把教训固化进 CI 门禁或监控规则）"
+  }
+]
